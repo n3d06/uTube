@@ -1,8 +1,8 @@
-# NewTube — context for coding agents
+# uTube — context for coding agents
 
 `CLAUDE.md` only imports this file: edit here.
 
-NewTube is a **phone-only fork of SmartTube** ("SmartTube for phones"): package
+uTube (NewTube until 2026-12-27) is a **phone-only fork of SmartTube** ("SmartTube for phones"): package
 `io.github.aleixrodriala.arc` (brand-neutral so a rename never touches the
 package; "arc" = the arch-"n" launcher mark), single product flavor `stmobile`,
 touch UI in
@@ -12,10 +12,11 @@ phone-only port; pre-port history lives at the `tv-legacy` tag and the
 `upstream/master` remote (that's where the original `LiveDashManifestParser`,
 vendored ExoPlayer, and TV UI can still be read with `git show`).
 
-This repository (`n3d06/newtube`) is an **independent fork** of
-`aleixrodriala/newtube` and is meant to become its own app. Its display name is **uTube** (chosen 2026-12-26);
-the package and signing key are not chosen yet, so code, package and APK
-file names still say NewTube. Decided by the owner:
+This repository (`n3d06/uTube`) is an **independent fork** of
+`aleixrodriala/newtube` and is meant to become its own app. The app, repository and APK
+files are named **uTube**. The package and signing key are not chosen yet; the Java packages
+(`com.newtube.*`), `Theme.NewTube` styles and `NEWTUBE(...)` comments keep the old name so fixes from
+the original project still merge. Decided by the owner:
 - The app stays **Java/Kotlin with Android Views**: a Rust port of the `/browse`
   parser was measured and dropped (it saved a few ms per page).
 - UI options the original project declined live here and must survive merges:
@@ -40,7 +41,7 @@ screen in `ui/settings/`: a new setting is a row there (design and per-row audit
 `docs/settings/`), never a row in the TV `*SettingsPresenter`s, which Settings no longer opens. GTM: `docs/gtm/` is the archived July plan (its copy breaks the current rules); the live launch plan lives outside the repo.
 
 ## Repos & commit order
-- Main: `origin` = github.com/n3d06/newtube, branch `main`. The original project
+- Main: `origin` = github.com/n3d06/uTube, branch `main`. The original project
   is github.com/aleixrodriala/newtube; its fixes are merged on a branch of their
   own, tested, then brought into `main`.
 - Submodules `MediaServiceCore` and `SharedModules` are this project's forks of `yuliskov/<name>`
@@ -60,7 +61,7 @@ screen in `ui/settings/`: a new setting is a row there (design and per-row audit
 ```
 ANDROID_HOME=<sdk> ./gradlew :smarttubetv:assembleStmobileDebug   # verification builds
 ANDROID_HOME=<sdk> ./gradlew :smarttubetv:assembleStmobileRelease # distribution
-# -> smarttubetv/build/outputs/apk/stmobile/<type>/NewTube_<ver>_<abi>.apk
+# -> smarttubetv/build/outputs/apk/stmobile/<type>/uTube_<ver>_<abi>.apk
 ```
 JDK 21. On Windows use `gradlew.bat`. Unit tests:
 ```
