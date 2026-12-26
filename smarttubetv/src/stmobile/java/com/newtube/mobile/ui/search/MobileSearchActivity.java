@@ -6,7 +6,6 @@ import android.content.res.Configuration;
 import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -73,8 +72,7 @@ import java.util.List;
  *       MobileAppDialogActivity}).</li>
  *   <li>The mic button runs {@link RecognizerIntent#ACTION_RECOGNIZE_SPEECH} via
  *       {@code startActivityForResult}; the recognized text is dropped into the field and
- *       searched. If voice is unavailable (e.g. emulator) it simply falls back to text input
- *       without crashing.</li>
+ *       searched. Where no app offers it the person is told so and types instead.</li>
  * </ul>
  */
 public class MobileSearchActivity extends MobileActivity
@@ -933,29 +931,18 @@ public class MobileSearchActivity extends MobileActivity
     }
 
     private void launchVoiceRecognition() {
-        if (!isRecognitionAvailable()) {
-            // Voice unavailable (e.g. emulator without a recognizer): fall back to text.
-            showKeyboard();
-            return;
-        }
-
+        // Only trying tells: SpeechRecognizer.isRecognitionAvailable() is about background services,
+        // which assistants declare without offering this screen (and the other way round).
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.mobile_search_hint));
 
         try {
             startActivityForResult(intent, REQUEST_VOICE);
-        } catch (ActivityNotFoundException e) {
-            // No voice activity to handle the intent: fall back to text input.
+        } catch (ActivityNotFoundException | SecurityException e) {
+            android.widget.Toast.makeText(this, R.string.mobile_search_voice_missing,
+                    android.widget.Toast.LENGTH_LONG).show();
             showKeyboard();
-        }
-    }
-
-    private boolean isRecognitionAvailable() {
-        try {
-            return SpeechRecognizer.isRecognitionAvailable(this);
-        } catch (NullPointerException e) {
-            return false;
         }
     }
 

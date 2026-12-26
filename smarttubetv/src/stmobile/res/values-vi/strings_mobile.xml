@@ -101,6 +101,7 @@
     <string name="mobile_search_hint">Tìm kiếm video</string>
     <string name="mobile_search_button">Tìm kiếm</string>
     <string name="mobile_search_voice">Tìm kiếm bằng giọng nói</string>
+    <string name="mobile_search_voice_missing">Điện thoại chưa có ứng dụng nào nhận giọng nói. Bạn thử nút micro trên bàn phím nhé.</string>
     <string name="mobile_search_insert">Sửa nội dung tìm kiếm này</string>
     <string name="mobile_search_clear">Xóa nội dung tìm kiếm</string>
     <string name="mobile_search_no_results">Không có kết quả cho “%1$s”</string>
