@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src=".github/assets/icon.png" width="112" height="112" alt="uTube icon">
-
 # uTube
 
 An unofficial YouTube client for Android phones and tablets.
