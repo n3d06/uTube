@@ -739,6 +739,7 @@
                     android:layout_height="wrap_content">
 
                 <HorizontalScrollView
+                    android:id="@+id/mobile_watch_actions_scroll"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:overScrollMode="never"

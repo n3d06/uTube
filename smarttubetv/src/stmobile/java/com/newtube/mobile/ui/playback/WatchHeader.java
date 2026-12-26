@@ -2,6 +2,7 @@ package com.newtube.mobile.ui.playback;
 
 import android.text.TextUtils;
 import android.view.View;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -39,6 +40,8 @@ final class WatchHeader {
     private TextView mWatchLikeCount;
     private TextView mWatchDislikeCount;
     private ImageView mWatchAvatar;
+    /** The avatar, subscribe, like... line, which scrolls sideways. */
+    private HorizontalScrollView mActionsScroll;
     private TextView mWatchChannelName;
     /** The channel as the page knows it: its line shows the handle, the description sheet the rest. */
     private String mWatchAuthor;
@@ -76,6 +79,7 @@ final class WatchHeader {
         mWatchLikeCount = mActivity.findViewById(R.id.mobile_watch_like_count);
         mWatchDislikeCount = mActivity.findViewById(R.id.mobile_watch_dislike_count);
         mWatchAvatar = mActivity.findViewById(R.id.mobile_watch_avatar);
+        mActionsScroll = mActivity.findViewById(R.id.mobile_watch_actions_scroll);
         mWatchChannelName = mActivity.findViewById(R.id.mobile_watch_channel_name);
         mActionsSkeleton = mActivity.findViewById(R.id.mobile_watch_actions_skeleton);
     }
@@ -146,6 +150,8 @@ final class WatchHeader {
             if (mActivity.mWatchScroll != null) {
                 mActivity.mWatchScroll.scrollTo(0, 0);
             }
+            mActionsScroll.scrollTo(0, 0);
+            mActionsScroll.fling(0); // a swipe still gliding would pull it away again
         }
 
         // Never blank a previously shown title on a SAME-video rebind: error-reloads re-enter with
