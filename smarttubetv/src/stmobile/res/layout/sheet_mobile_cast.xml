@@ -104,7 +104,7 @@
             </LinearLayout>
 
             <!-- One entry for both TV apps; remains available after the onboarding prompt hides. -->
-            <com.google.android.material.button.MaterialButton
+            <com.newtube.mobile.ui.common.PillButton
                 android:id="@+id/cast_sheet_link_code"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="match_parent"

@@ -8242,6 +8242,11 @@ public class MobilePlaybackActivity extends MobileActivity
                         MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
                         SearchPresenter.instance(MobilePlaybackActivity.this).startSearch(hashtag);
                     }
+
+                    @Override
+                    public Runnable channelAction() {
+                        return MobilePlaybackActivity.this::openCurrentChannel;
+                    }
                 });
         dialog.setOnDismissListener(d -> {
             if (mDescriptionSheet == d) {

@@ -87,7 +87,7 @@
                 android:textSize="13sp"
                 tools:text="\@somechannel" />
 
-            <TextView
+            <com.newtube.mobile.ui.common.MetaTextView
                 android:id="@+id/channel_header_stats"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

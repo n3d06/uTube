@@ -23,6 +23,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.ConscryptMode;
 import org.robolectric.annotation.GraphicsMode;
@@ -40,6 +41,7 @@ import java.util.List;
 public class SubscribedChannelsRowTest {
     private final List<Channel> opened = new ArrayList<>();
     private int allOpened;
+    private ActivityController<Activity> controller;
     private Activity activity;
     private RecyclerView grid;
     private VideoCardAdapter cards;
@@ -47,7 +49,8 @@ public class SubscribedChannelsRowTest {
 
     @Before
     public void setUp() {
-        activity = Robolectric.buildActivity(Activity.class).get();
+        controller = Robolectric.buildActivity(Activity.class);
+        activity = controller.get();
         activity.setTheme(R.style.Theme_NewTube);
         SubscribedChannels.restore("["
                 + "{\"id\":\"UCa\",\"name\":\"Mythos Pixel\",\"new\":true},"
@@ -140,6 +143,38 @@ public class SubscribedChannelsRowTest {
         layout();
         assertEquals(View.GONE, ring(list, 1));
         assertEquals(height, grid.getChildAt(0).getHeight());
+    }
+
+    @Test
+    public void aTappedChannelSlidesToTheMiddle() {
+        controller.create().start().resume().visible(); // only an attached list is animated
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < 12; i++) {
+            many.append(i == 0 ? "[" : ",").append("{\"id\":\"UC").append(i).append("\",\"name\":\"Channel\"}");
+        }
+        SubscribedChannels.restore(many.append("]").toString());
+        row.show(true, true);
+        layout();
+        RecyclerView list = grid.findViewById(R.id.subscribed_channels_list);
+        RecyclerView.LayoutManager channels = list.getLayoutManager();
+
+        View third = channels.findViewByPosition(3);
+        third.performClick();
+        row.select(opened.get(0));
+        settle(list);
+        assertEquals(list.getWidth() / 2f, (third.getLeft() + third.getRight()) / 2f, 2f);
+
+        View first = channels.findViewByPosition(1);
+        first.performClick();
+        settle(list);
+        assertEquals(0, list.computeHorizontalScrollOffset()); // no gap before the first one
+    }
+
+    private void settle(RecyclerView list) {
+        for (int i = 0; i < 100 && (i == 0 || list.getScrollState() != RecyclerView.SCROLL_STATE_IDLE); i++) {
+            ShadowLooper.idleMainLooper(20, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
+        layout();
     }
 
     private static int ring(RecyclerView list, int index) {

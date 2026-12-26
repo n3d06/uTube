@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The theme's selectableItemBackgroundBorderless (see ripple_row). -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:color="?android:attr/colorControlHighlight"
+    android:effectColor="?android:attr/colorControlHighlight"
+    tools:targetApi="31" />

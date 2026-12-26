@@ -115,7 +115,7 @@
                     android:visibility="gone"
                     tools:text="java.net.UnknownHostException: Unable to resolve host" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.newtube.mobile.ui.common.PillButton
                     android:id="@+id/mobile_signin_retry_button"
                     style="@style/Widget.NewTube.Button.Pill"
                     android:layout_width="wrap_content"
@@ -336,7 +336,7 @@
                 <!-- NEWTUBE(buttons): the app's main-action pill (Widget.NewTube.Button.Pill),
                      full width and a step taller here as the screen's one action. Was a red
                      all-caps box, the only red button in the app. -->
-                <com.google.android.material.button.MaterialButton
+                <com.newtube.mobile.ui.common.PillButton
                     android:id="@+id/mobile_signin_open_button"
                     style="@style/Widget.NewTube.Button.Pill"
                     android:layout_width="match_parent"
@@ -429,7 +429,7 @@
                     android:textStyle="bold"
                     tools:text="ABC-DEF" />
 
-                <com.google.android.material.button.MaterialButton
+                <com.newtube.mobile.ui.common.PillButton
                     android:id="@+id/mobile_signin_reopen_button"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -462,7 +462,7 @@
                     android:layout_height="72dp"
                     android:contentDescription="@string/mobile_signin_success"
                     android:src="@drawable/ic_mobile_check"
-                    app:tint="@color/mobile_color_primary" />
+                    android:tint="@color/mobile_color_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"

@@ -22,7 +22,7 @@
         android:textColor="@color/mobile_color_on_surface_secondary"
         android:textSize="14sp" />
 
-    <com.google.android.material.button.MaterialButton
+    <com.newtube.mobile.ui.common.PillButton
         android:id="@+id/mobile_load_more_failure_action"
         style="@style/Widget.MaterialComponents.Button.TextButton"
         android:layout_width="wrap_content"

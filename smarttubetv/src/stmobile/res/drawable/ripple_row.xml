@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The theme's selectableItemBackground: the system's own, but with sparkles (Android 12+) in the
+     ripple's colour. The default white grain leaves a button blotchy while it is pressed. Every
+     ripple of the app sets android:effectColor for that. -->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:color="?android:attr/colorControlHighlight"
+    android:effectColor="?android:attr/colorControlHighlight"
+    tools:targetApi="31">
+    <item android:id="@android:id/mask">
+        <color android:color="@android:color/white" />
+    </item>
+</ripple>

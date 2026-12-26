@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * NEWTUBE(channel-row): the first row of the Subscriptions grid, like YouTube's: the subscribed
  * channels side by side, a dot on those with new videos, and "All" below them. A tap narrows the feed to
- * that channel, another tap widens it again; the row itself keeps its place and height. It scrolls away with
+ * that channel and slides it to the middle, another tap widens it again; the row itself keeps its place and height. It scrolls away with
  * the cards.
  */
 final class SubscribedChannelsRow extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
@@ -146,6 +146,9 @@ final class SubscribedChannelsRow extends RecyclerView.Adapter<RecyclerView.View
             holder.itemView.setOnClickListener(v -> {
                 int position = holder.getBindingAdapterPosition();
                 if (position != RecyclerView.NO_POSITION) {
+                    // Stops by itself at either end of the row.
+                    ((RecyclerView) parent).smoothScrollBy(
+                            (v.getLeft() + v.getRight() - parent.getWidth()) / 2, 0);
                     mOnClick.onClick(getItem(position));
                 }
             });

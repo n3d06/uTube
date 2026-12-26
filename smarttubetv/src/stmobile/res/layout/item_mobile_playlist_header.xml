@@ -110,7 +110,7 @@
             android:layout_marginTop="16dp"
             android:orientation="horizontal">
 
-            <com.google.android.material.button.MaterialButton
+            <com.newtube.mobile.ui.common.PillButton
                 android:id="@+id/mobile_channel_uploads_header_play_all"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="0dp"
@@ -131,7 +131,7 @@
                 app:iconSize="20dp"
                 app:iconTint="@color/mobile_color_on_inverse_surface" />
 
-            <com.google.android.material.button.MaterialButton
+            <com.newtube.mobile.ui.common.PillButton
                 android:id="@+id/mobile_channel_uploads_shuffle"
                 style="@style/Widget.MaterialComponents.Button"
                 android:layout_width="48dp"

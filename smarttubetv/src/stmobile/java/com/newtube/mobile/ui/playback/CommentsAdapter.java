@@ -530,12 +530,14 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 return false;
             });
             // #190: the avatar opens the author's channel, as in YouTube's app.
-            mAvatar.setOnClickListener(v -> {
+            View.OnClickListener openAuthor = v -> {
                 String channelId = mEntry != null ? authorChannelId(mEntry.item) : null;
                 if (channelId != null) {
                     mListener.onAuthorClicked(channelId);
                 }
-            });
+            };
+            mAvatar.setOnClickListener(openAuthor);
+            mMeta.setOnClickListener(openAuthor);
             // TalkBack reads a comment as one item and offers its actions there; the like and
             // replies buttons stay reachable on their own too.
             ViewCompat.setScreenReaderFocusable(itemView, true);

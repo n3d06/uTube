@@ -98,6 +98,7 @@
         app:tabIndicatorColor="@color/mobile_color_on_surface"
         app:tabMaxWidth="0dp"
         app:tabMode="scrollable"
+        app:tabRippleColor="@null"
         app:tabSelectedTextColor="@color/mobile_color_on_surface"
         app:tabTextColor="@color/mobile_color_on_surface_secondary"
         tools:visibility="visible" />

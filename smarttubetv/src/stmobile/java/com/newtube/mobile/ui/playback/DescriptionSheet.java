@@ -9,6 +9,7 @@ import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
 import android.text.style.URLSpan;
 import android.text.util.Linkify;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,8 +22,11 @@ import androidx.annotation.Nullable;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.liskovsoft.smartyoutubetv2.tv.R;
+import com.newtube.mobile.ui.common.Links;
 
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import io.reactivex.rxjava3.disposables.Disposable;
 
@@ -37,7 +41,15 @@ public final class DescriptionSheet {
         void onTimestampClicked(long positionMs);
 
         void onHashtagClicked(String hashtag);
+
+        /** What a tap on the channel does; null = nothing (its own page). */
+        @Nullable
+        default Runnable channelAction() {
+            return null;
+        }
     }
+
+    private static final Pattern HASHTAG = Pattern.compile("(?<![\\w&/])#[\\p{L}\\p{N}\\p{M}_]+");
 
     private DescriptionSheet() {
     }
@@ -75,9 +87,19 @@ public final class DescriptionSheet {
         } else {
             setTextOrHide(metaView, lines(meta, stats));
         }
+        Runnable openChannel = listener.channelAction();
+        if (openChannel != null) {
+            TypedValue ripple = new TypedValue();
+            activity.getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+            metaView.setBackgroundResource(ripple.resourceId);
+            metaView.setOnClickListener(v -> {
+                dialog.dismiss();
+                openChannel.run();
+            });
+        }
         bindHashtags(content, dialog, DescriptionFacts.hashtags(description), listener);
         TextView text = content.findViewById(R.id.description_sheet_text);
-        setTextOrHide(text, withLinks(description, durationMs, listener));
+        setTextOrHide(text, withLinks(description, durationMs, dialog, listener));
         text.setMovementMethod(LinkMovementMethod.getInstance());
 
         return dialog;
@@ -140,30 +162,47 @@ public final class DescriptionSheet {
                 .setVisibility(hashtags.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
-    private static CharSequence withLinks(CharSequence description, long durationMs, Listener listener) {
+    private static CharSequence withLinks(CharSequence description, long durationMs, BottomSheetDialog dialog,
+                                          Listener listener) {
         SpannableString text = new SpannableString(description);
         Linkify.addLinks(text, Linkify.WEB_URLS);
+        Matcher hashtags = HASHTAG.matcher(description);
+        while (hashtags.find()) {
+            if (text.getSpans(hashtags.start(), hashtags.end(), URLSpan.class).length == 0) {
+                String hashtag = hashtags.group();
+                text.setSpan(new LinkSpan(v -> {
+                    dialog.dismiss();
+                    listener.onHashtagClicked(hashtag);
+                }), hashtags.start(), hashtags.end(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+        }
+        // A YouTube address opens here, not in YouTube's app.
+        for (URLSpan link : text.getSpans(0, text.length(), URLSpan.class)) {
+            int start = text.getSpanStart(link);
+            int end = text.getSpanEnd(link);
+            text.removeSpan(link);
+            text.setSpan(new LinkSpan(v -> Links.open(dialog.getContext(), link.getURL())), start, end,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         for (DescriptionTimestamps.Stamp stamp : DescriptionTimestamps.find(description, durationMs)) {
-            if (text.getSpans(stamp.start, stamp.end, URLSpan.class).length == 0) {
-                text.setSpan(new TimestampSpan(stamp.positionMs, listener), stamp.start, stamp.end,
+            if (text.getSpans(stamp.start, stamp.end, LinkSpan.class).length == 0) {
+                text.setSpan(new LinkSpan(v -> listener.onTimestampClicked(stamp.positionMs)), stamp.start, stamp.end,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
         return text;
     }
 
-    private static final class TimestampSpan extends ClickableSpan {
-        private final long mPositionMs;
-        private final Listener mListener;
+    private static final class LinkSpan extends ClickableSpan {
+        private final View.OnClickListener mAction;
 
-        TimestampSpan(long positionMs, Listener listener) {
-            mPositionMs = positionMs;
-            mListener = listener;
+        LinkSpan(View.OnClickListener action) {
+            mAction = action;
         }
 
         @Override
         public void onClick(@NonNull View widget) {
-            mListener.onTimestampClicked(mPositionMs);
+            mAction.onClick(widget);
         }
 
         @Override

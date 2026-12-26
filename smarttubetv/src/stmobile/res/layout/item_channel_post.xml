@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- NEWTUBE(channel-tabs): one post of a channel's Posts tab (ChannelPostsAdapter). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
@@ -147,7 +147,7 @@
             android:contentDescription="@string/mobile_watch_share"
             android:scaleType="center"
             android:src="@drawable/ic_watch_share"
-            app:tint="@color/mobile_color_on_surface_secondary" />
+            android:tint="@color/mobile_color_on_surface_secondary" />
 
         <TextView
             android:id="@+id/channel_post_comments"

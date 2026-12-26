@@ -1208,7 +1208,7 @@ public class MobileBrowseActivity extends MobileActivity
 
     private void addYouSectionRow(BrowseSection section) {
         int sectionId = section.getId();
-        View row = addYouRow(section.getResId(), section.getTitle(), () -> openYouSection(sectionId));
+        View row = addYouRow(youIconFor(section), section.getTitle(), () -> openYouSection(sectionId));
         if (sectionId == MediaGroup.TYPE_USER_PLAYLISTS) {
             mYouPlaylistsRow = row;
         }
@@ -1319,7 +1319,7 @@ public class MobileBrowseActivity extends MobileActivity
         label.setTextColor(getColorInt(R.color.mobile_color_on_surface_secondary));
         label.setTextSize(14);
         label.setTypeface(label.getTypeface(), android.graphics.Typeface.BOLD);
-        int pad = Math.round(20 * getResources().getDisplayMetrics().density);
+        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
         int padV = Math.round(10 * getResources().getDisplayMetrics().density);
         label.setPadding(pad, padV, pad, padV / 2);
         mYouRows.addView(label);
@@ -1336,6 +1336,44 @@ public class MobileBrowseActivity extends MobileActivity
         divider.setLayoutParams(lp);
         divider.setBackgroundColor(getColorInt(R.color.mobile_color_divider));
         parent.addView(divider);
+    }
+
+    /** Outlines like the rest of the app; the sections' own icons are the TV's filled pictures. */
+    private static int youIconFor(BrowseSection section) {
+        if (section.getData() instanceof Video) {
+            return R.drawable.ic_you_pin;
+        }
+        switch (section.getId()) {
+            case MediaGroup.TYPE_CHANNEL_UPLOADS:
+                return R.drawable.ic_you_channels;
+            case MediaGroup.TYPE_MY_VIDEOS:
+                return R.drawable.ic_you_my_videos;
+            case MediaGroup.TYPE_USER_PLAYLISTS:
+                return R.drawable.ic_menu_playlist;
+            case MediaGroup.TYPE_NOTIFICATIONS:
+                return R.drawable.ic_you_notifications;
+            case MediaGroup.TYPE_PLAYBACK_QUEUE:
+                return R.drawable.ic_you_queue;
+            case MediaGroup.TYPE_BLOCKED_CHANNELS:
+                return R.drawable.ic_menu_block_channel;
+            case MediaGroup.TYPE_TRENDING:
+                return R.drawable.ic_you_trending;
+            case MediaGroup.TYPE_MUSIC:
+                return R.drawable.ic_you_music;
+            case MediaGroup.TYPE_LIVE:
+                return R.drawable.ic_you_live;
+            case MediaGroup.TYPE_GAMING:
+                return R.drawable.ic_you_gaming;
+            case MediaGroup.TYPE_NEWS:
+                return R.drawable.ic_you_news;
+            case MediaGroup.TYPE_SPORTS:
+                return R.drawable.ic_you_sports;
+            case MediaGroup.TYPE_KIDS_HOME:
+                return R.drawable.ic_you_kids;
+            default:
+                int navIcon = navIconFor(section.getId());
+                return navIcon != 0 ? navIcon : section.getResId();
+        }
     }
 
     private View addYouRow(int iconRes, CharSequence title, Runnable action) {

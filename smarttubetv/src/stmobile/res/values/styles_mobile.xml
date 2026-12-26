@@ -35,6 +35,10 @@
         <item name="colorAccent">@color/mobile_color_on_surface</item>
         <item name="colorSecondary">@color/mobile_color_on_surface</item>
         <item name="colorControlActivated">@color/mobile_color_on_surface</item>
+        <item name="android:selectableItemBackground">@drawable/ripple_row</item>
+        <item name="selectableItemBackground">@drawable/ripple_row</item>
+        <item name="android:selectableItemBackgroundBorderless">@drawable/ripple_icon</item>
+        <item name="selectableItemBackgroundBorderless">@drawable/ripple_icon</item>
         <!-- NEWTUBE(theme): the page colours (attrs_mobile.xml). ThemeOverlay.NewTube.PureBlack
              replaces them on the dark side; everything below reads them through the attributes. -->
         <item name="newtubePureBlack">false</item>

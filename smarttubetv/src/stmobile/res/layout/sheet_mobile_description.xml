@@ -63,8 +63,9 @@
                 android:id="@+id/description_sheet_meta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="2dp"
                 android:paddingHorizontal="20dp"
+                android:paddingVertical="4dp"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="14sp" />
 
