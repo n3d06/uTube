@@ -89,6 +89,38 @@ public class DirectMpdEquivalenceTest {
         assertEquivalent("dubbed+escaped", info("dubbed", root.toString()));
     }
 
+    /**
+     * NEWTUBE(ended-live): a stream that has just ended, its recording not ready yet, is served as
+     * live segments. Without a duration media3 took it for an empty video and ended at once.
+     */
+    @Test
+    public void anEndedStreamHasItsWholeLength() throws Exception {
+        JSONObject root = new JSONObject(new String(Files.readAllBytes(
+                new File(FIXTURES, "visionos_dQw4w9WgXcQ.json").toPath()), StandardCharsets.UTF_8));
+        root.getJSONObject("videoDetails").put("lengthSeconds", "17909");
+        JSONArray formats = root.getJSONObject("streamingData").getJSONArray("adaptiveFormats");
+        for (int i = 0; i < formats.length(); i++) {
+            JSONObject format = formats.getJSONObject(i);
+            format.put("url", format.getString("url") + "&live=1").put("targetDurationSec", 2);
+            format.remove("indexRange");
+            format.remove("initRange");
+        }
+        MediaItemFormatInfo info = info("ended", root.toString());
+        for (Object[] parsed : new Object[][]{parseDirect(info), parseXml(info)}) {
+            DashManifest manifest = (DashManifest) parsed[0];
+            assertEquals(17_909_000L, manifest.durationMs);
+            assertEquals(17_909_000L, manifest.getPeriodDurationMs(0));
+            assertEquals("still kept off the cache", true, parsed[1]);
+            androidx.media3.exoplayer.dash.DashSegmentIndex index = manifest.getPeriod(0)
+                    .adaptationSets.get(0).representations.get(0).getIndex();
+            assertNotNull(index);
+            assertEquals(0, index.getFirstSegmentNum());
+            assertEquals("every segment up to the end, none past it",
+                    8955, index.getSegmentCount(manifest.getPeriodDurationUs(0)));
+            assertTrue(index.getSegmentUrl(8954).resolveUri("").toString().endsWith("&sq=8954"));
+        }
+    }
+
     @Test
     public void textTheXmlRoundTripCouldAlterIsDeclined() throws Exception {
         String json = new String(Files.readAllBytes(new File(FIXTURES, "visionos_gFM-BL_0YvI.json")
