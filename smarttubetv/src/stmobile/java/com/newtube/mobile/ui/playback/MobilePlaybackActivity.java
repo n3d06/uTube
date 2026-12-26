@@ -3,31 +3,18 @@ package com.newtube.mobile.ui.playback;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.app.PictureInPictureParams;
-import android.app.RemoteAction;
-import android.content.BroadcastReceiver;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
-import android.content.ServiceConnection;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
-import android.app.PendingIntent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.Drawable;
-import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.IBinder;
 import android.text.TextUtils;
-import android.util.Rational;
-import android.util.SparseIntArray;
-import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.TextureView;
@@ -43,31 +30,25 @@ import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.annotation.RequiresApi;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.NestedScrollView;
-import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.DecodeFormat;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.liskovsoft.smartyoutubetv2.tv.BuildConfig;
 import com.liskovsoft.mediaserviceinterfaces.LiveChatService;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
-import com.liskovsoft.mediaserviceinterfaces.data.NotificationState;
 import com.liskovsoft.sharedutils.rx.RxHelper;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
@@ -87,54 +68,31 @@ import androidx.media3.ui.TimeBar;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.mediaserviceinterfaces.data.ChatItem;
-import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.QueuePlaybackMode;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerConstants;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.ChatReceiver;
-import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionCategory;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.SeekBarSegment;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.SubtitleSettingsPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
-import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.SubtitleTrack;
-import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 import com.newtube.mobile.casting.CastPickerLauncher;
 import com.newtube.mobile.casting.CastSessionManager;
-import com.newtube.mobile.casting.CastTarget;
 import com.newtube.mobile.casting.CastVolumeKeys;
 import com.newtube.mobile.player.Media3DebugInfoManager;
 import com.newtube.mobile.player.Media3PlayerController;
 import com.newtube.mobile.player.Media3PlayerInitializer;
 import com.newtube.mobile.player.Media3SubtitleManager;
-import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
-import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
-import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.liskovsoft.smartyoutubetv2.common.misc.VideoDownloads;
 import com.newtube.mobile.downloads.DownloadItem;
-import com.newtube.mobile.downloads.DownloadMenu;
-import com.newtube.mobile.downloads.DownloadOption;
-import com.newtube.mobile.downloads.DownloadRegistry;
 import com.newtube.mobile.SessionWarmup;
-import com.newtube.mobile.ui.common.SubscribedChannels;
-import com.newtube.mobile.ui.common.MobileGrid;
-import com.newtube.mobile.ui.common.ChannelHandles;
 import com.newtube.mobile.ui.common.ChannelAvatars;
-import com.newtube.mobile.ui.browse.ChannelBellSheet;
 import com.newtube.mobile.ui.common.FrameGate;
 import com.newtube.mobile.ui.common.Haptics;
 import com.newtube.mobile.ui.common.MagneticDrag;
@@ -143,12 +101,10 @@ import com.newtube.mobile.ui.common.MobileSheets;
 import com.newtube.mobile.ui.common.Motion;
 import com.newtube.mobile.ui.common.ThemeMode;
 import com.newtube.mobile.ui.common.ThemeRefresh;
-import com.newtube.mobile.ui.dialog.MaxHeightRecyclerView;
 
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Formatter;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -175,7 +131,7 @@ import java.util.Map;
  * is wired straight to {@link Media3PlayerController}.
  */
 public class MobilePlaybackActivity extends MobileActivity
-        implements PlaybackView, PlayerContainerLayout.SwipeListener, LiveChatSheet.Host {
+        implements PlaybackView, LiveChatSheet.Host {
 
     private static final long AUTO_HIDE_MS = 3_500;
     private static final long PROGRESS_UPDATE_MS = 500;
@@ -186,19 +142,19 @@ public class MobilePlaybackActivity extends MobileActivity
     /** Trigger related-list paging when the content is scrolled within this many px of the bottom. */
     private static final int SUGGESTIONS_PAGE_THRESHOLD_PX = 800;
 
-    private PlayerContainerLayout mContainer;
-    private PinchZoomLayout mVideoArea;
+    PlayerContainerLayout mContainer;
+    PinchZoomLayout mVideoArea;
     private TextView mZoomHintView;
     private DoubleTapPlayerViewImpl mPlayerView;
     private YouTubeOverlay mYouTubeOverlay;
-    private View mControlsRoot;
+    View mControlsRoot;
     @Nullable private View mTopScrim;
     @Nullable private View mBottomScrim;
     /** NEWTUBE(issue #9): the last known video display aspect (pixel aspect included), 0 = none yet. */
     private float mVideoAspect;
-    private TextView mTitleView;
+    TextView mTitleView;
     private ImageButton mBackButton;
-    private ImageButton mPlayPauseButton;
+    ImageButton mPlayPauseButton;
     private ImageButton mFullscreenButton;
     private TextView mPositionView;
     private TextView mDurationView;
@@ -207,7 +163,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * NEWTUBE(seek bar): YouTube's seek bar. Outside mControlsRoot: in portrait it stays on the
      * video's bottom edge as a thin progress line while the controls are hidden.
      */
-    private PlayerTimeBar mTimeBar;
+    PlayerTimeBar mTimeBar;
     /** The row on the bar: time, current chapter, fullscreen. */
     @Nullable private View mBottomRow;
     /** Previous / play-pause / next, and the top-right options: they step aside while scrubbing. */
@@ -216,40 +172,25 @@ public class MobilePlaybackActivity extends MobileActivity
     /** Over the top of the video: "Release to cancel" (seek bar). */
     @Nullable private TextView mTopPill;
     /** NEWTUBE(gestures): brightness / volume while a side swipe sets it (SwipeLevels). */
-    @Nullable private View mLevelPill;
-    @Nullable private ImageView mLevelIcon;
-    @Nullable private LevelBar mLevelBar;
+    @Nullable View mLevelPill;
+    private final PlayerSwipes mSwipes = new PlayerSwipes(this);
     /** The controls faded aside for a seek-bar drag (setScrubChrome). */
-    private boolean mScrubChromeHidden;
+    boolean mScrubChromeHidden;
     private ProgressBar mProgressBar;
     /** First-run only: "one-time setup" line under the spinner while the session is cold. */
     private TextView mSetupHint;
     /** Persistent "why playback stopped" line (see {@link #showPlaybackNotice}). */
     private TextView mNoticeView;
-    private ImageButton mSubtitlesButton;
+    ImageButton mSubtitlesButton;
     private ImageButton mMoreButton;
-    private ImageButton mPrevButton;
-    private ImageButton mNextButton;
+    ImageButton mPrevButton;
+    ImageButton mNextButton;
     private ViewGroup mDebugViewGroup;
 
-    // Casting (Route B scaffolding): cast button + the "Playing on TV" remote panel. The panel is
-    // self-contained (own seek bar driven by CastEvents) so the local transport stays untouched.
-    private ImageButton mCastButton;
-    private View mCastOverlay;
-    private TextView mCastOverlayTitle;
-    private ImageButton mCastPlayPause;
-    private TextView mCastLiveChip;
-    private View mCastTimeline;
-    private TextView mCastPosition;
-    private TextView mCastDuration;
-    private SeekBar mCastSeekBar;
+    // Casting: cast button + the "Playing on TV" remote panel. The session is kept here too, for
+    // the player's own checks (re-pause at READY, hold-speed, seeks to the TV).
+    final CastPanel mCast = new CastPanel(this);
     private CastSessionManager mCastSessionManager;
-    private boolean mCastScrubbing;
-    /** Optimistic receiver-caption selection; Lounge doesn't echo full track metadata. */
-    @Nullable
-    private String mCastSubtitleVssId;
-    @Nullable
-    private String mCastSubtitleLabel;
 
     // Subtitle styling + debug overlay. Both mirror the TV PlaybackFragment wiring: the subtitle
     // manager applies the user's stored SubtitleStyle to the PlayerView's built-in SubtitleView;
@@ -259,67 +200,33 @@ public class MobilePlaybackActivity extends MobileActivity
 
     // Watch page (portrait content column under the video).
     private View mWatchRoot;
-    private NestedScrollView mWatchScroll;
+    NestedScrollView mWatchScroll;
     private View mWatchContent;
-    private TextView mWatchTitle;
-    private TextView mWatchMeta;
-    private View mWatchMetaRow;
-    private View mWatchLike;
-    private ImageView mWatchLikeIcon;
-    private TextView mWatchLikeCount;
-    private View mWatchDislike;
-    private ImageView mWatchDislikeIcon;
-    private TextView mWatchDislikeCount;
-    private View mWatchShare;
-    private View mWatchSave;
-    private ImageView mWatchSaveIcon;
-    private TextView mWatchSaveLabel;
-    private View mWatchDownload;
-    private ImageView mWatchDownloadIcon;
-    private TextView mWatchDownloadLabel;
-    private ImageView mWatchAvatar;
-    private TextView mWatchChannelName;
-    private View mWatchSubscribe;
-    private TextView mWatchSubscribeLabel;
-    private ImageView mWatchBell;
-    private View mWatchBellChevron;
+    final WatchHeader mWatchHeader = new WatchHeader(this);
+    final WatchActions mWatchActions = new WatchActions(this);
+    final WatchDownloads mWatchDownloads = new WatchDownloads(this);
+    final WatchSuggestions mWatchSuggestions = new WatchSuggestions(this);
     private ImageView mWatchComposeAvatar;
-    private ChannelBellSheet mBellSheet;
-    /** The channel as the page knows it: its line shows the handle, the description sheet the rest. */
-    private String mWatchAuthor;
-    private String mWatchSubscribers;
-    private String mWatchChannelId;
-    private String mWatchChannelIcon;
-    private TextView mWatchRelatedLabel;
-    private com.newtube.mobile.ui.common.SkeletonView mRelatedSkeleton;
-    /** Over the actions row until this video's own avatar, subscription and counts are bound. */
-    private com.newtube.mobile.ui.common.SkeletonView mActionsSkeleton;
-    private RecyclerView mWatchRelated;
-    private RelatedVideoAdapter mRelatedAdapter;
 
     // Comments + live chat entries. Keys come from the loaded metadata. Comments open the panel
     // over the watch page (CommentsPanel); live chat opens its bottom sheet.
-    private View mWatchCommentsEntry;
+    View mWatchCommentsEntry;
     private TextView mWatchCommentsCount;
     private CommentsPanel mCommentsPanel;
     /** NEWTUBE(comments-panel): best effort, a little after the video starts, so the panel opens full. */
     private static final long COMMENTS_PREFETCH_DELAY_MS = 2_000;
     private final Runnable mPrefetchComments = this::prefetchComments;
-    /** Chapters of the current video (Video.isChapter items from the suggestions pipeline). */
-    private final List<Video> mChapterVideos = new ArrayList<>();
     /** Shown above the seek bar ONLY while scrubbing: a pill with the time and chapter under the finger. */
     private TextView mScrubChapterView;
-    /**
-     * NEWTUBE(chapters, issue #13): above the seek bar while the controls are up and the bar is not
-     * being dragged - the playing chapter's title; a tap opens the Chapters list (ChaptersSheet).
-     */
-    private TextView mChapterButton;
-    /** The chapter mChapterButton shows (-1 = hidden), so the progress tick only writes on a change. */
-    private int mChapterButtonIndex = -1;
-    /** The open Chapters list, closed when the chapters change (autoplay): its rows would seek the next video. */
-    @Nullable private BottomSheetDialog mChaptersSheet;
+    private final PlayerSheets mSheets = new PlayerSheets(this);
+    private final ChaptersUi mChapters = new ChaptersUi(this, mSheets);
+    private final QualityAndAudioSheets mQualityAndAudio = new QualityAndAudioSheets(this, mSheets);
+    private final CaptionsControl mCaptions = new CaptionsControl(this, mSheets);
+    private final SpeedSheet mSpeed = new SpeedSheet(this, mSheets);
+    private final PlayerGearMenu mGearMenu =
+            new PlayerGearMenu(this, mSheets, mQualityAndAudio, mCaptions, mSpeed);
     private View mWatchChatEntry;
-    private String mCommentsKey;
+    String mCommentsKey;
     private String mLiveChatKey;
 
     // Live chat stream: the reused ChatController pushes a ChatReceiver here; incoming messages
@@ -329,46 +236,6 @@ public class MobilePlaybackActivity extends MobileActivity
     private ChatReceiver mChatReceiver;
     private LiveChatSheet.Observer mChatObserver;
     private Disposable mLiveChatAction;
-    // NEWTUBE(mobile-ttff): the watch header binds from the SINGLE metadata document that
-    // SuggestionsController already loads (delivered via PlaybackView.onWatchMetadata), instead of a
-    // 2nd getMetadataObserve. Header binding is deferred until the first frame has rendered so it never
-    // competes with first-frame render: metadata arriving early is stashed here and applied when
-    // the selected video's loading still lifts. Accessed on the UI thread only.
-    private final WatchMetadataGate mWatchMetadataGate = new WatchMetadataGate();
-    private final DeferredPlaybackUi mRelatedRenderGate = new DeferredPlaybackUi();
-    // Separate from the image hold: onStop and sheet openings cancel that hold, but must not strand
-    // metadata when an unavailable stream never renders a frame. This one-shot survives onStop.
-    private static final long WATCH_METADATA_TIMEOUT_MS = 6_000;
-    private final Runnable mReleaseWatchMetadata = this::releaseWatchMetadata;
-
-    // Suggestions store: id -> accumulated videos (LinkedHashMap keeps delivery/row order).
-    private final LinkedHashMap<Integer, List<Video>> mSuggestionVideos = new LinkedHashMap<>();
-    private final LinkedHashMap<Integer, VideoGroup> mSuggestionGroups = new LinkedHashMap<>();
-    private final List<Video> mRelatedVideos = new ArrayList<>();
-    private Video mLastPagedVideo;
-
-    // Queue card ("Playing from <playlist>"). The queue row is one of the suggestion groups: the
-    // one that contains the CURRENTLY PLAYING video (see findQueueGroupId). Its videos are shown
-    // here instead of being flattened into Up next.
-    private View mQueueCard;
-    private View mQueueHeader;
-    private TextView mQueueTitle;
-    private TextView mQueueSubtitle;
-    private ImageView mQueueChevron;
-    private MaxHeightRecyclerView mQueueList;
-    private RelatedVideoAdapter mQueueAdapter;
-    /** Collapsed by default, like YouTube's queue. Survives video changes within a session. */
-    private boolean mQueueExpanded;
-    private final List<Video> mQueueVideos = new ArrayList<>();
-
-    // Like/Dislike/Subscribe visual state, keyed by R.id.action_*.
-    private final SparseIntArray mButtonStates = new SparseIntArray();
-
-    private Video mWatchVideo;
-    private String mWatchVideoId;
-    private String mWatchDescription;
-    /** The open description, closed when the video changes (autoplay). */
-    @Nullable private BottomSheetDialog mDescriptionSheet;
 
     /**
      * Keep the portrait video box tied to the width the watch page actually receives. Display
@@ -387,24 +254,24 @@ public class MobilePlaybackActivity extends MobileActivity
                 }
             };
 
-    private PlaybackPresenter mPresenter;
+    PlaybackPresenter mPresenter;
     private Media3PlayerInitializer mPlayerInitializer;
-    private Media3PlayerController mExoPlayerController;
-    private ExoPlayer mPlayer;
+    Media3PlayerController mExoPlayerController;
+    ExoPlayer mPlayer;
     // NEWTUBE(bench): position/seek evidence for the in-app source benchmark; null unless
     // debug.arc.bench=1 on a debug or benchmark build (see BenchTicker).
     @Nullable
     private com.newtube.mobile.player.BenchTicker mBenchTicker;
     private boolean mIsEngineBlocked;
 
-    private boolean mControlsVisible;
-    private boolean mScrubbing;
-    private boolean mIsEnded;
-    private boolean mIsInPip;
+    boolean mControlsVisible;
+    boolean mScrubbing;
+    boolean mIsEnded;
+    boolean mIsInPip;
     /** True between onStop and onStart; distinguishes PiP-dismiss orderings (see onPictureInPictureModeChanged). */
     private boolean mIsStopped;
-    /** True between onResume and onPause. Gates auto-enter PiP (see {@link #shouldAutoEnterPip()}). */
-    private boolean mIsResumed;
+    /** True between onResume and onPause. Gates auto-enter PiP (see {@link PictureInPicture#shouldAutoEnterPip()}). */
+    boolean mIsResumed;
     /**
      * Set when PiP mode ends, cleared when the fullscreen UI actually resumes. If onStop arrives
      * with it still set, the PiP window was DISMISSED (the X / swipe-away), not expanded: Android 16's
@@ -413,19 +280,6 @@ public class MobilePlaybackActivity extends MobileActivity
      * forever and the stopped player lingered as a zombie task that hijacked the next video open.
      */
     private boolean mPipDismissPending;
-    /**
-     * Requested orientation captured when a PiP stint began, restored when it ends;
-     * {@link #ORIENTATION_NONE} when there was nothing to restore.
-     *
-     * <p>A landscape lock must never ride into the pinned task. {@link #toggleFullscreen()} sets
-     * SCREEN_ORIENTATION_SENSOR_LANDSCAPE and nothing used to clear it, so going fullscreen and then
-     * leaving the app produced a pinned task whose activity still demanded landscape. The expand
-     * transition then could not complete at all: the window stayed {@code mode=pinned} with
-     * {@code requestedOrientation=SCREEN_ORIENTATION_SENSOR_LANDSCAPE} forever, ignoring both taps
-     * and an explicit relaunch, while rendering sideways against a portrait display. Reproduced on a
-     * Pixel 9 (Android 16) as: fullscreen -&gt; home -&gt; the PiP window can no longer be opened.</p>
-     */
-    private int mPrePipOrientation = ORIENTATION_NONE;
     /**
      * The player's orientation request at rest: follow the phone, within the system auto-rotate
      * setting. USER rather than UNSPECIFIED because the player window is translucent: an
@@ -445,15 +299,9 @@ public class MobilePlaybackActivity extends MobileActivity
     private boolean mBackgroundAudioMode;
 
     // Background-playback foreground service (reuses THIS Activity's player; see MobilePlaybackService).
-    private MobilePlaybackService mPlaybackService;
-    private boolean mServiceBound;
+    private final BackgroundPlayback mBackground = new BackgroundPlayback(this);
 
-    // Picture-in-Picture play/pause RemoteAction wiring.
-    private static final String ACTION_PIP_TOGGLE = "com.newtube.mobile.action.PIP_TOGGLE";
-    private static final int PIP_REQUEST_TOGGLE = 700;
-    /** Sentinel for {@link #mPrePipOrientation}: no orientation was captured. */
-    private static final int ORIENTATION_NONE = Integer.MIN_VALUE;
-    private BroadcastReceiver mPipReceiver;
+    private final PictureInPicture mPip = new PictureInPicture(this);
 
     private final StringBuilder mFormatBuilder = new StringBuilder();
     private final Formatter mFormatter = new Formatter(mFormatBuilder, Locale.getDefault());
@@ -534,17 +382,13 @@ public class MobilePlaybackActivity extends MobileActivity
 
         createPlayerObjects();
 
-        registerPipReceiver();
+        mPip.registerPipReceiver();
 
         // Casting: observe the (process-wide) session so the "Playing on TV" panel follows
         // whatever session connects/updates/ends while this player is open. A session that
         // already exists (activity recreated mid-cast) restores the panel immediately.
         mCastSessionManager = CastSessionManager.instance(this);
-        mCastSessionManager.addListener(mCastListener);
-        if (mCastSessionManager.isConnected()) {
-            showCastOverlay();
-        }
-        updateCastIconTint();
+        mCast.attach(mCastSessionManager);
 
         finishIfNothingToPlay(savedInstanceState);
     }
@@ -711,22 +555,13 @@ public class MobilePlaybackActivity extends MobileActivity
         mOptionsRow = findViewById(R.id.mobile_player_options);
         mTopPill = findViewById(R.id.mobile_player_top_pill);
         mLevelPill = findViewById(R.id.mobile_player_level_pill);
-        mLevelIcon = findViewById(R.id.mobile_player_level_icon);
-        mLevelBar = findViewById(R.id.mobile_player_level_bar);
+        mSwipes.bindViews();
         mProgressBar = findViewById(R.id.mobile_player_progress);
         mSpinnerShown = mProgressBar != null && mProgressBar.getVisibility() == View.VISIBLE;
         syncPlayPauseWithSpinner();
         mSetupHint = findViewById(R.id.mobile_player_setup_hint);
         mNoticeView = findViewById(R.id.mobile_player_notice);
-        mCastButton = findViewById(R.id.mobile_player_cast);
-        mCastOverlay = findViewById(R.id.mobile_cast_overlay);
-        mCastOverlayTitle = findViewById(R.id.mobile_cast_overlay_title);
-        mCastPlayPause = findViewById(R.id.mobile_cast_play_pause);
-        mCastLiveChip = findViewById(R.id.mobile_cast_live);
-        mCastTimeline = findViewById(R.id.mobile_cast_timeline);
-        mCastPosition = findViewById(R.id.mobile_cast_position);
-        mCastDuration = findViewById(R.id.mobile_cast_duration);
-        mCastSeekBar = findViewById(R.id.mobile_cast_seekbar);
+        mCast.bindViews();
         mSubtitlesButton = findViewById(R.id.mobile_player_subtitles);
         mMoreButton = findViewById(R.id.mobile_player_more);
         mPrevButton = findViewById(R.id.mobile_player_previous);
@@ -738,82 +573,22 @@ public class MobilePlaybackActivity extends MobileActivity
         mWatchRoot.addOnLayoutChangeListener(mWatchRootLayoutListener);
         mWatchScroll = findViewById(R.id.mobile_watch_scroll);
         mWatchContent = findViewById(R.id.mobile_watch_content);
-        mWatchTitle = findViewById(R.id.mobile_watch_title);
-        mWatchMeta = findViewById(R.id.mobile_watch_meta);
-        mWatchMetaRow = findViewById(R.id.mobile_watch_meta_row);
-        mWatchLike = findViewById(R.id.mobile_watch_like);
-        ((View) mWatchLike.getParent()).setClipToOutline(true); // the halves' ripples, to the pill
-        mWatchLikeIcon = findViewById(R.id.mobile_watch_like_icon);
-        mWatchLikeCount = findViewById(R.id.mobile_watch_like_count);
-        mWatchDislike = findViewById(R.id.mobile_watch_dislike);
-        mWatchDislikeIcon = findViewById(R.id.mobile_watch_dislike_icon);
-        mWatchDislikeCount = findViewById(R.id.mobile_watch_dislike_count);
-        mWatchShare = findViewById(R.id.mobile_watch_share);
-        mWatchSave = findViewById(R.id.mobile_watch_save);
-        mWatchSaveIcon = findViewById(R.id.mobile_watch_save_icon);
-        mWatchSaveLabel = findViewById(R.id.mobile_watch_save_label);
-        mWatchDownload = findViewById(R.id.mobile_watch_download);
-        mWatchDownloadIcon = findViewById(R.id.mobile_watch_download_icon);
-        mWatchDownloadLabel = findViewById(R.id.mobile_watch_download_label);
-        mWatchAvatar = findViewById(R.id.mobile_watch_avatar);
-        mWatchChannelName = findViewById(R.id.mobile_watch_channel_name);
-        mWatchSubscribe = findViewById(R.id.mobile_watch_subscribe);
-        mWatchSubscribeLabel = findViewById(R.id.mobile_watch_subscribe_label);
-        mWatchBell = findViewById(R.id.mobile_watch_bell);
-        mWatchBellChevron = findViewById(R.id.mobile_watch_bell_chevron);
-        mWatchRelatedLabel = findViewById(R.id.mobile_watch_related_label);
-        mRelatedSkeleton = findViewById(R.id.mobile_watch_related_skeleton);
-        mActionsSkeleton = findViewById(R.id.mobile_watch_actions_skeleton);
-        mWatchRelated = findViewById(R.id.mobile_watch_related);
-        mQueueCard = findViewById(R.id.mobile_watch_queue_card);
-        mQueueHeader = findViewById(R.id.mobile_watch_queue_header);
-        mQueueTitle = findViewById(R.id.mobile_watch_queue_title);
-        mQueueSubtitle = findViewById(R.id.mobile_watch_queue_subtitle);
-        mQueueChevron = findViewById(R.id.mobile_watch_queue_chevron);
-        mQueueList = findViewById(R.id.mobile_watch_queue_list);
+        mWatchHeader.bindViews();
+        mWatchActions.bindViews();
+        mWatchDownloads.bindViews();
+        mWatchSuggestions.bindViews();
         mWatchCommentsEntry = findViewById(R.id.mobile_watch_comments_entry);
         mWatchCommentsCount = findViewById(R.id.mobile_watch_comments_count);
         mWatchChatEntry = findViewById(R.id.mobile_watch_chat_entry);
         mScrubChapterView = findViewById(R.id.mobile_player_scrub_chapter);
-        mChapterButton = findViewById(R.id.mobile_player_chapter);
-        mChapterButton.setOnClickListener(v -> {
-            float controlsAlpha = mControlsRoot != null ? mControlsRoot.getAlpha() : 1f;
-            if (canOpenChaptersOnTap(mControlsVisible, mScrubChromeHidden, mScrubbing, controlsAlpha)) {
-                showChaptersSheet();
-            }
-        });
+        mChapters.bind(findViewById(R.id.mobile_player_chapter));
     }
 
     private void setupControls() {
-        mContainer.setSwipeListener(this);
+        mContainer.setSwipeListener(mSwipes);
         // Only let a swipe begin over the video box, so the watch content scrolls freely.
         mContainer.setDragStartBoundView(mVideoArea);
-        mSwipeLevels = new SwipeLevels(this, getWindow(), mContainer, new SwipeLevels.Pill() {
-            /**
-             * Shown or fading in. Every move of the finger updates the level, and a fade restarted
-             * that often never gets past its first frame: the pill stayed invisible until the
-             * finger stopped.
-             */
-            private boolean mShown;
-
-            @Override
-            public void showLevel(int iconRes, float level) {
-                if (mLevelIcon != null && mLevelBar != null) {
-                    mLevelIcon.setImageResource(iconRes);
-                    mLevelBar.setLevel(level);
-                }
-                if (!mShown) {
-                    mShown = true;
-                    fadePill(mLevelPill, true);
-                }
-            }
-
-            @Override
-            public void hideLevel() {
-                mShown = false;
-                fadePill(mLevelPill, false);
-            }
-        });
+        mSwipes.setupLevels();
 
         // Pinch on the video = YouTube's zoom-to-fill toggle. Enabled in landscape/fullscreen only
         // (applyWatchLayoutForOrientation), like the official app.
@@ -837,7 +612,7 @@ public class MobilePlaybackActivity extends MobileActivity
             if ((r - l) != (or_ - ol) || (b - t) != (ob - ot)) {
                 applyControlsInsets();
             }
-            fitChapterButton();
+            mChapters.fitChapterButton();
         });
         // ...and on the video box's, which the controls fill: hidden controls are GONE, never laid
         // out, so a rotation while they were away (the phone turned; a fullscreen swipe puts them
@@ -959,23 +734,18 @@ public class MobilePlaybackActivity extends MobileActivity
         }
 
         // Gear menu: quality/speed/PiP plus the long tail of SmartTube player actions
-        // (see openPlayerMenu). The top-right row stays a YouTube-style trio: cast, CC, gear.
+        // (see PlayerGearMenu). The top-right row stays a YouTube-style trio: cast, CC, gear.
         if (mMoreButton != null) {
-            mMoreButton.setOnClickListener(v -> openPlayerMenu());
+            mMoreButton.setOnClickListener(v -> mGearMenu.openPlayerMenu());
         }
 
-        // Cast picker (Route B). The button stays visible even while the sender implementation is
-        // pending in the submodule - the picker degrades to browse-only with a toast on connect.
-        if (mCastButton != null) {
-            mCastButton.setOnClickListener(v -> openCastPicker());
-        }
-        setupCastOverlay();
+        mCast.setup();
         // CC tap toggles captions like the official app (last-used track <-> off; first use falls
         // through to the picker). The full track picker is the native captions sheet, reachable via
-        // long-press here and the gear menu's Subtitles row - see showCaptionsSheet().
-        mSubtitlesButton.setOnClickListener(v -> toggleCaptions());
+        // long-press here and the gear menu's Subtitles row - see CaptionsControl.showCaptionsSheet().
+        mSubtitlesButton.setOnClickListener(v -> mCaptions.toggleCaptions());
         mSubtitlesButton.setOnLongClickListener(v -> {
-            showCaptionsSheet();
+            mCaptions.showCaptionsSheet();
             return true;
         });
 
@@ -1003,7 +773,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 setScrubChrome(false);
                 if (!canceled) {
                     setTextIfChanged(mPositionView, formatTime(position));
-                    updateChapterButton(position);
+                    mChapters.updateChapterButton(position);
                 }
                 if (!canceled && mExoPlayerController != null) {
                     // Plain seek -> the player's mobile default, the bounded 5s/1s tolerance
@@ -1027,79 +797,10 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private void setupWatchContent() {
-        // NEWTUBE(touch-prefetch, experiment): off unless a debug/benchmark build sets
-        // debug.arc.touch_prefetch_ms (see SwitchExperiments); release builds always pass 0.
-        long touchPrefetchMs = com.newtube.mobile.player.SwitchExperiments.touchPrefetchStillMs();
-        mRelatedAdapter = new RelatedVideoAdapter(this::onRelatedClicked,
-                touchPrefetchMs > 0 ? this::onRelatedPressed : null, touchPrefetchMs);
-        mRelatedAdapter.setCards(this::onRelatedMenu, this::onRelatedChannelClicked);
-        mWatchRelated.setLayoutManager(new GridLayoutManager(this, MobileGrid.computeSpanCount(this)));
-        mWatchRelated.setNestedScrollingEnabled(false);
-        mWatchRelated.setHasFixedSize(false);
-        // NEWTUBE(watch-jump): no add/remove fade. The rows' first frame was an alpha-0 fade-in
-        // start drawn in the same pass that hid the spinner, and on a busy main thread (binding a
-        // dozen rows while the video starts) that empty frame stayed up ~1 s.
-        mWatchRelated.setItemAnimator(null);
-        mWatchRelated.setAdapter(mRelatedAdapter);
-
-        // Queue list: small rows with the same click routing as Up next, and it scrolls INSIDE the
-        // card (nested scrolling on + a max height) so a long playlist can't push the rest of the
-        // watch page off the bottom. Rows are re-bound on every video change, so no fixed size.
-        mQueueAdapter = new RelatedVideoAdapter(this::onRelatedClicked);
-        mQueueList.setLayoutManager(new LinearLayoutManager(this));
-        mQueueList.setHasFixedSize(false);
-        mQueueList.setAdapter(mQueueAdapter);
-        mQueueList.setMaxHeight(Math.round(getResources().getDisplayMetrics().heightPixels * 0.5f));
-        mQueueHeader.setOnClickListener(v -> toggleQueueExpanded());
-
-        // Description sheet (tap the title or the line under it).
-        mWatchMetaRow.setOnClickListener(v -> showDescriptionSheet());
-
-        // Actions row. Like/Dislike/Subscribe go through the presenter's onButtonClicked vocabulary
-        // (R.id.action_*); the controller flips the visual state back via setButtonState. Share fires
-        // a plain ACTION_SEND of the video url (per brief), independent of the presenter.
-        // NEWTUBE(snackbar): signed out, Like/Dislike/Save explain themselves with a Sign in action
-        // (WatchActionFeedback); Subscribe confirms with the channel's name and Undo.
-        mWatchLike.setOnClickListener(v -> {
-            if (!WatchActionFeedback.blockIfSignedOut(this, R.string.mobile_sign_in_to_rate)) {
-                onRateTapped(R.id.action_thumbs_up);
-            }
-        });
-        mWatchDislike.setOnClickListener(v -> {
-            if (!WatchActionFeedback.blockIfSignedOut(this, R.string.mobile_sign_in_to_rate)) {
-                onRateTapped(R.id.action_thumbs_down);
-            }
-        });
-        mWatchSubscribe.setOnClickListener(v -> onSubscribeTapped());
-        SubscribedChannels.init(this);
-        mBellSheet = new ChannelBellSheet(this, new ChannelBellSheet.Listener() {
-            @Override
-            public void onBellChanged(SubscribedChannels.Channel channel) {
-                updateButtonVisual(R.id.action_subscribe, getButtonState(R.id.action_subscribe));
-            }
-
-            @Override
-            public void onUnsubscribe(SubscribedChannels.Channel channel) {
-                if (Helpers.equals(channel.id, mWatchChannelId)
-                        && getButtonState(R.id.action_subscribe) == BUTTON_ON) {
-                    toggleSubscription();
-                }
-            }
-        });
-        mWatchShare.setOnClickListener(v -> shareCurrentVideo());
-        // Save opens the same add/remove-from-playlist sheet as gear -> More -> Save to playlist.
-        mWatchSave.setOnClickListener(v -> {
-            if (!WatchActionFeedback.blockIfSignedOut(this, R.string.msg_sign_in_to_save)) {
-                openPlayerOption(R.id.action_playlist_add, false);
-            }
-        });
-        // Download: the quality picker, or the download's own menu once it is on the device.
-        mWatchDownload.setOnClickListener(v -> onDownloadTapped());
-        DownloadRegistry.instance(this).addListener(mDownloadsListener);
-
-        // The avatar opens the channel page. ChannelPresenter resolves the channelId from metadata
-        // when the Video doesn't carry one yet, so this works right after a cold open too.
-        mWatchAvatar.setOnClickListener(v -> openCurrentChannel());
+        mWatchSuggestions.setup();
+        mWatchHeader.setup();
+        mWatchActions.setup();
+        mWatchDownloads.setup();
 
         // Comments open the panel over the watch page; live chat opens its bottom sheet. The
         // panel is created here, after the player's back handler, so its own is asked first.
@@ -1127,14 +828,14 @@ public class MobilePlaybackActivity extends MobileActivity
                     }
                     int distanceToBottom = child.getBottom() - (v.getHeight() + scrollY);
                     if (distanceToBottom <= SUGGESTIONS_PAGE_THRESHOLD_PX) {
-                        maybePageSuggestions();
+                        mWatchSuggestions.maybePageSuggestions();
                     }
                 });
 
         // Reflect the initial (empty) button states.
-        updateButtonVisual(R.id.action_thumbs_up, BUTTON_OFF);
-        updateButtonVisual(R.id.action_thumbs_down, BUTTON_OFF);
-        updateButtonVisual(R.id.action_subscribe, BUTTON_OFF);
+        mWatchActions.updateButtonVisual(R.id.action_thumbs_up, BUTTON_OFF);
+        mWatchActions.updateButtonVisual(R.id.action_thumbs_down, BUTTON_OFF);
+        mWatchActions.updateButtonVisual(R.id.action_subscribe, BUTTON_OFF);
     }
 
     /**
@@ -1183,10 +884,7 @@ public class MobilePlaybackActivity extends MobileActivity
             if (mWatchScroll != null) {
                 mWatchScroll.setVisibility(View.VISIBLE);
             }
-            if (mWatchRelated != null && mWatchRelated.getLayoutManager() instanceof GridLayoutManager) {
-                ((GridLayoutManager) mWatchRelated.getLayoutManager())
-                        .setSpanCount(MobileGrid.computeSpanCount(config));
-            }
+            mWatchSuggestions.applySpanCount(config);
             if (mCommentsPanel != null) {
                 mCommentsPanel.setSuspended(false);
             }
@@ -1404,11 +1102,7 @@ public class MobilePlaybackActivity extends MobileActivity
         // Attach the reused player to the background-playback service (media session + notification).
         // If already bound (e.g. after restartEngine) re-attach directly; otherwise start+bind now
         // while this Activity is in the foreground so startForeground is reached from the foreground.
-        if (mServiceBound && mPlaybackService != null) {
-            mPlaybackService.attachPlayer(mPlayer, mPresenter, buildContentIntent());
-        } else {
-            bindPlaybackService();
-        }
+        mBackground.attachPlayer();
 
         // NEWTUBE(perf): the progress loop only feeds the overlay time bar / labels, so it runs ONLY
         // while the controls are visible (started in showControlsInternal, stopped in hideControls);
@@ -1438,9 +1132,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // Detach the player from the media session/notification BEFORE releasing it, so the service
         // never references a released player. The service (and any audio) stops here on real finish.
-        if (mPlaybackService != null) {
-            mPlaybackService.detachPlayer();
-        }
+        mBackground.detachPlayer();
 
         // Don't release a different (e.g. embed) player's engine state.
         if (mPresenter.getView() == null || mPresenter.getView() == this) {
@@ -1503,7 +1195,7 @@ public class MobilePlaybackActivity extends MobileActivity
         PlayerTransitionBridge.LaunchSnapshot launch = PlayerTransitionBridge.take();
 
         mIsResumed = true;
-        if (mControlsVisible && !isPlayerSheetShown()) {
+        if (mControlsVisible && !mSheets.isPlayerSheetShown()) {
             // NEWTUBE(sheet-landscape): back from a picker screen (Repeat, Zoom...) that held the
             // controls up. It only paused this screen, so onStart's countdown does not run.
             armAutoHide();
@@ -1528,7 +1220,7 @@ public class MobilePlaybackActivity extends MobileActivity
             SystemPipBridge.onPipEnded();
         }
         mPipEnterPending = false;
-        updateSwipeBrightness(); // NEWTUBE(gestures): after an undone PiP entry is cleared above
+        mSwipes.updateSwipeBrightness(); // NEWTUBE(gestures): after an undone PiP entry is cleared above
         if (!mIsInPip && mTimeBar != null && mTimeBar.getVisibility() != View.VISIBLE) {
             // NEWTUBE(seek bar): PiP hid the bar (applyPipVideoOnlyLayout); an entry undone before
             // any mode callback (above) came back without it.
@@ -1616,9 +1308,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // Foreground recovery: if a background startForeground was rejected (API 31+, see
         // MobilePlaybackService.onNotificationPosted), re-run the promotion now that we're visible.
-        if (mPlaybackService != null) {
-            mPlaybackService.ensureForeground();
-        }
+        mBackground.ensureForeground();
 
         applySystemBarsForOrientation(layoutOrientation());
         if (mMorphStartPending) {
@@ -1741,20 +1431,19 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     protected void onDestroy() {
-        DownloadRegistry.instance(this).removeListener(mDownloadsListener);
+        mWatchDownloads.release();
         MobileSheets.setPlayerShown(false, false);
         cancelAutoHide();
         mOrientationHandBack.disarm();
         updateOrientationHandBackListener();
-        hideRelatedSkeleton(); // cancels the pending timeout
+        mWatchSuggestions.hideRelatedSkeleton(); // cancels the pending timeout
         Utils.removeCallbacks(mReleaseImageRequests);
-        Utils.removeCallbacks(mReleaseWatchMetadata);
-        Utils.removeCallbacks(mRevealActions);
+        mWatchHeader.release();
         Utils.removeCallbacks(mPrefetchComments);
         if (mCommentsPanel != null) {
             mCommentsPanel.release();
         }
-        mRelatedRenderGate.cancelPending();
+        mWatchSuggestions.cancelPendingRender();
         // The loading still is loaded through the application request manager (see
         // maybeShowLoadingStill), which has no lifecycle of its own - clear it by hand or the
         // pending request keeps this activity's ImageView alive.
@@ -1764,10 +1453,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // Casting: stop observing the session. The session itself (manager + foreground service)
         // deliberately outlives this activity - the phone is just a remote.
-        if (mCastSessionManager != null) {
-            mCastSessionManager.removeListener(mCastListener);
-        }
-        Utils.removeCallbacks(mCastProgressRunnable);
+        mCast.detach();
 
         if (mWatchRoot != null) {
             mWatchRoot.removeOnLayoutChangeListener(mWatchRootLayoutListener);
@@ -1786,8 +1472,8 @@ public class MobilePlaybackActivity extends MobileActivity
         releaseSessionTexture();
 
         // Real finish: tear down the background-playback service and the PiP receiver.
-        unbindPlaybackService();
-        unregisterPipReceiver();
+        mBackground.unbind();
+        mPip.unregisterPipReceiver();
 
         if (mPresenter != null && mPresenter.getView() == this) {
             mPresenter.onViewDestroyed();
@@ -1802,7 +1488,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * available the background-playback service keeps the audio going instead (see MobilePlaybackService).
      */
     /** Set while minimizing into the in-app mini-player, so auto-PiP keeps its hands off. */
-    private boolean mSuppressAutoPip;
+    boolean mSuppressAutoPip;
 
     /**
      * Set from the first pixel of a swipe-down minimize until the drag is cancelled or the player
@@ -1811,14 +1497,14 @@ public class MobilePlaybackActivity extends MobileActivity
      * gesture that overlaps the drag still pinned the task ~120ms after Browse had been reordered
      * into it - which is how the whole app ended up rendered inside the PiP window.
      */
-    private boolean mDismissDragActive;
+    boolean mDismissDragActive;
 
     /**
      * True between {@code enterPictureInPictureMode()} being accepted and
      * {@link #onPictureInPictureModeChanged} actually arriving (~15-80ms). The task is already on
      * its way to pinned in that window, so the minimize guards have to treat it as PiP.
      */
-    private boolean mPipEnterPending;
+    boolean mPipEnterPending;
 
     /**
      * NEWTUBE(menu-pip): an accepted PiP entry was undone without either mode callback, and
@@ -1892,7 +1578,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         refreshContentInsets();
         int orientation = layoutOrientation(newConfig.orientation);
-        if (orientation != mSheetsOrientation) {
+        if (orientation != mSheets.openedOrientation()) {
             // NEWTUBE(sheet-landscape): a sheet is sized and its window's bars set for the shape
             // it opened over - the fullscreen video, or the watch page - and the other one has
             // just taken its place.
@@ -1901,7 +1587,7 @@ public class MobilePlaybackActivity extends MobileActivity
         applyWatchLayoutForOrientation(orientation);
         applySystemBarsForOrientation(orientation);
         updateFullscreenIcon(orientation);
-        onFullscreenSwipeConfigured();
+        mSwipes.onFullscreenSwipeConfigured();
         // The standing auto-enter params carry a sourceRectHint captured from the video box; after
         // a rotation that rect is stale (portrait box vs fullscreen), which degrades the
         // home-gesture shrink animation. Re-push with the post-rotation geometry.
@@ -1952,9 +1638,9 @@ public class MobilePlaybackActivity extends MobileActivity
         }
         for (int id : new int[] {R.id.action_thumbs_up, R.id.action_thumbs_down, R.id.action_playlist_add,
                 R.id.action_subscribe}) {
-            updateButtonVisual(id, getButtonState(id));
+            mWatchActions.updateButtonVisual(id, getButtonState(id));
         }
-        updateDownloadPill();
+        mWatchDownloads.updateDownloadPill();
         if (!mIsInPip) {
             applySystemBarsForOrientation(layoutOrientation());
         }
@@ -2006,7 +1692,7 @@ public class MobilePlaybackActivity extends MobileActivity
     // way to the corner); letting go finishes it, cancelling springs it back.
     private static final float BACK_PREVIEW_FRACTION = 0.2f;
     private static final long BACK_MINIMIZE_MS = 300;
-    private boolean mBackPreview;
+    boolean mBackPreview;
 
     private boolean canMinimizeByBack() {
         return mPlayer != null && mContainer != null && mVideoArea != null && !mIsInPip && !mPipEnterPending
@@ -2051,7 +1737,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private static final long CLOSE_MS = 200;
-    private boolean mClosing;
+    boolean mClosing;
     @Nullable
     private ValueAnimator mCloseAnimator;
     private float mVolumeBeforeClose = 1f;
@@ -2266,12 +1952,12 @@ public class MobilePlaybackActivity extends MobileActivity
      * The seek bar's line (hidden controls): portrait only, not in PiP, not for a live stream (the
      * played part of a DVR window says nothing), not while casting (the local player is idle).
      */
-    private void updateSeekBarLine() {
+    void updateSeekBarLine() {
         if (mTimeBar == null) {
             return;
         }
         Video video = getVideo();
-        boolean casting = mCastOverlay != null && mCastOverlay.getVisibility() == View.VISIBLE;
+        boolean casting = mCast.isOverlayShown();
         boolean line = !isLandscape() && !mIsInPip && !mPipEnterPending && !casting
                 && (video == null || !video.isLive);
         if (line != mTimeBar.isLineWhenHidden()) {
@@ -2325,7 +2011,7 @@ public class MobilePlaybackActivity extends MobileActivity
             float windowY = down.getY() + mRootAt[1];
             boolean chapterActive = mControlsVisible && !mScrubChromeHidden && !mScrubbing;
             return !isOn(mFullscreenButton, windowX, windowY)
-                    && !(chapterActive && isOn(mChapterButton, windowX, windowY))
+                    && !(chapterActive && isOn(mChapters.getButton(), windowX, windowY))
                     && !isOn(mLiveChip, windowX, windowY);
         }
 
@@ -2549,7 +2235,7 @@ public class MobilePlaybackActivity extends MobileActivity
         return height;
     }
 
-    private boolean isLandscape() {
+    boolean isLandscape() {
         return layoutOrientation() == Configuration.ORIENTATION_LANDSCAPE;
     }
 
@@ -2563,7 +2249,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * stays on screen and regains focus, which must not read as a launcher return - see
      * {@code SystemPipBridge.sInAppPip}.
      */
-    private void enterPipFromMenu() {
+    void enterPipFromMenu() {
         // Read before the request: once it is accepted the player already sits in its own pinned
         // task, where it is always the root.
         boolean screenUnderPlayer = !isTaskRoot();
@@ -2591,7 +2277,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         boolean entered = false;
         try {
-            entered = enterPictureInPictureMode(buildPipParams());
+            entered = enterPictureInPictureMode(mPip.buildPipParams());
         } catch (Exception e) {
             // Device reported PiP support but refused (e.g. OEM restriction) - stay full-screen.
             logPip("enter-exception error=" + e.getClass().getSimpleName()
@@ -2666,171 +2352,16 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.O)
-    private PictureInPictureParams buildPipParams() {
-        PictureInPictureParams.Builder builder = new PictureInPictureParams.Builder();
-
-        builder.setAspectRatio(getVideoAspectRatio());
-
-        // Smooth expand/collapse animation anchored on the current video box. Skip while already
-        // pinned: the video area's global rect is then in PiP-window coordinates (observed pushing
-        // an off-screen hint mid-PiP), and the entry hint the system captured stays valid anyway.
-        if (mVideoArea != null && !mIsInPip) {
-            Rect sourceRect = new Rect();
-            mVideoArea.getGlobalVisibleRect(sourceRect);
-            if (!sourceRect.isEmpty()) {
-                builder.setSourceRectHint(sourceRect);
-            }
-        }
-
-        builder.setActions(java.util.Collections.singletonList(buildPlayPauseAction()));
-
-        // Android 12+ gesture navigation does NOT deliver onUserLeaveHint in time for the home
-        // gesture, so the manual enterPipMode() path never fires there (observed on the emulator:
-        // KEYCODE_HOME entered PiP, the swipe-home gesture didn't). The modern mechanism - and the
-        // one the official YouTube app uses for its seamless shrink-into-PiP - is auto-enter: the
-        // params carry a standing "PiP me when the user leaves" flag, kept in sync with the play
-        // state by updatePipActions() so a paused/ended video doesn't PiP (matches YouTube).
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            builder.setAutoEnterEnabled(shouldAutoEnterPip());
-        }
-
-        return builder.build();
-    }
-
-    /**
-     * Auto-enter PiP is armed only while something is actually playing (or about to resume after a
-     * rebuffer: playWhenReady covers both, so a home-press during buffering still PiPs, like
-     * YouTube) and we're not mid-hand-off to the in-app mini-player.
-     *
-     * <p>{@link #mIsResumed} is what keeps auto-enter tied to a real user departure. The standing
-     * flag is refreshed whenever the play state changes, so without it a video that reaches
-     * playWhenReady while this Activity sits in the background arms auto-enter from the background
-     * - and the system, seeing an already-departed activity, drops it straight into PiP. Observed on
-     * a Pixel 9 as: open a video by intent while a PiP session is up, and ~7s later (the moment the
-     * new video became ready) the freshly expanded player bounced back into a PiP window on its own,
-     * which reads as "the video opened in a corner of the screen".</p>
-     */
-    private boolean shouldAutoEnterPip() {
-        return !mSuppressAutoPip
-                && !mDismissDragActive
-                && mIsResumed
-                && !isFinishing()
-                && !mIsEnded
-                && mExoPlayerController != null
-                && mExoPlayerController.getPlayWhenReady()
-                // NEWTUBE(background-mode): never armed while the user's choice is "Only audio".
-                && BackgroundModePolicy.autoEnterPip(getBackgroundMode());
-    }
-
     /**
      * The user's "Play in background" choice, read fresh: the dialog that changes it is a separate
      * activity, and the resume after it closes re-pushes the auto-enter flag (onResume).
      */
-    private int getBackgroundMode() {
+    int getBackgroundMode() {
         return PlayerData.instance(this).getBackgroundMode();
     }
 
-    /** Video aspect ratio for the PiP window, clamped to the range Android accepts (~0.42..2.39). */
-    private Rational getVideoAspectRatio() {
-        int width = 16;
-        int height = 9;
-
-        if (mPlayer != null && mPlayer.getVideoFormat() != null && mPlayer.getVideoFormat().height > 0) {
-            width = mPlayer.getVideoFormat().width;
-            height = mPlayer.getVideoFormat().height;
-        }
-
-        float ratio = (float) width / height;
-        if (ratio < 0.5f) {
-            return new Rational(1, 2);
-        }
-        if (ratio > 2.3f) {
-            return new Rational(23, 10);
-        }
-        return new Rational(width, height);
-    }
-
-    @RequiresApi(Build.VERSION_CODES.O)
-    private RemoteAction buildPlayPauseAction() {
-        boolean playing = mExoPlayerController != null && mExoPlayerController.getPlayWhenReady() && !mIsEnded;
-
-        int iconRes = playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play;
-        int labelRes = playing ? R.string.mobile_player_pause : R.string.mobile_player_play;
-
-        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
-                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
-
-        PendingIntent intent = PendingIntent.getBroadcast(
-                this,
-                PIP_REQUEST_TOGGLE,
-                new Intent(ACTION_PIP_TOGGLE).setPackage(getPackageName()),
-                piFlags);
-
-        Icon icon = Icon.createWithResource(this, iconRes);
-        return new RemoteAction(icon, getString(labelRes), getString(labelRes), intent);
-    }
-
-    /**
-     * Push fresh PiP params to the system. In PiP this updates the play/pause action icon; OUTSIDE
-     * PiP it keeps the standing auto-enter flag + aspect ratio + source rect current, which is what
-     * makes the Android 12+ home-gesture auto-PiP fire (the system reads these params at leave time
-     * - they must already be set, there is no callback to set them in).
-     */
     private void updatePipActions() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !Helpers.isPictureInPictureSupported(this)) {
-            return;
-        }
-        // A closed PiP finishes the player while play-state changes still arrive; the system
-        // refuses params for a finishing activity (IllegalStateException), and there is nothing
-        // left to arm.
-        if (isFinishing() || isDestroyed()) {
-            return;
-        }
-        try {
-            if (BuildConfig.DEBUG) {
-                // Fires on every play-state change - debug only. This is the line that showed the
-                // auto-enter flag being disarmed ~120ms AFTER the home gesture had already latched
-                // it, which is what made the whole app render inside the PiP window.
-                logPip("params autoEnter=" + (shouldAutoEnterPip() ? "y" : "n")
-                        + " suppress=" + mSuppressAutoPip + " drag=" + mDismissDragActive
-                        + " resumed=" + mIsResumed + " miniActive=" + MiniPlayerBridge.isActive());
-            }
-            setPictureInPictureParams(buildPipParams());
-        } catch (Exception e) {
-            logPip("params-error error=" + e.getClass().getSimpleName());
-        }
-    }
-
-    private void registerPipReceiver() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || mPipReceiver != null) {
-            return;
-        }
-
-        mPipReceiver = new BroadcastReceiver() {
-            @Override
-            public void onReceive(Context context, Intent intent) {
-                if (intent != null && ACTION_PIP_TOGGLE.equals(intent.getAction())) {
-                    togglePlayPause();
-                    updatePipActions();
-                }
-            }
-        };
-
-        // Internal-only broadcast; must be flagged not-exported on API 34+.
-        ContextCompat.registerReceiver(this, mPipReceiver,
-                new IntentFilter(ACTION_PIP_TOGGLE), ContextCompat.RECEIVER_NOT_EXPORTED);
-    }
-
-    private void unregisterPipReceiver() {
-        if (mPipReceiver != null) {
-            try {
-                unregisterReceiver(mPipReceiver);
-            } catch (Exception e) {
-                // not registered
-            }
-            mPipReceiver = null;
-        }
+        mPip.updatePipActions();
     }
 
     @Override
@@ -2854,19 +2385,14 @@ public class MobilePlaybackActivity extends MobileActivity
             Utils.removeCallbacks(mRoutedInRestore);
         }
 
-        if (mSwipeLevels != null) {
-            if (isInPictureInPictureMode) {
-                mSwipeLevels.cancel();
-            }
-            updateSwipeBrightness(); // NEWTUBE(gestures): only fullscreen in front keeps it
-        }
+        mSwipes.onPipModeChanged(isInPictureInPictureMode);
         if (isInPictureInPictureMode) {
             mPipDismissPending = false;
             MobileSheets.setPlayerShown(false, false); // the screen under PiP keeps its bars
             // A forced orientation must not survive into the pinned task - it wedges the window
-            // there permanently (see mPrePipOrientation). Done here rather than in enterPipMode()
-            // because the Android 12+ home-gesture auto-enter never goes through that method.
-            releaseOrientationLockForPip();
+            // there permanently (see PictureInPicture.mPrePipOrientation). Done here rather than in
+            // enterPipMode() because the Android 12+ home-gesture auto-enter never goes through that method.
+            mPip.releaseOrientationLockForPip();
             // Video only: hide the controls overlay and the watch-page content, fill with the
             // video. Usually already done (enterPipMode pre-applies it; the auto-enter home
             // gesture is the path that arrives here without it).
@@ -2894,12 +2420,12 @@ public class MobilePlaybackActivity extends MobileActivity
             // dismiss ends with onStop. On the older PiP shell the dismissal onStop ran BEFORE this
             // callback, so if we're already stopped this exit can only be a dismissal - finish now.
             if (mIsStopped) {
-                mPrePipOrientation = ORIENTATION_NONE; // dismissed; nothing left to restore onto
+                mPip.forgetOrientationLock(); // dismissed; nothing left to restore onto
                 finishFromPipDismiss();
                 return;
             }
             mPipDismissPending = true;
-            restoreOrientationLockAfterPip();
+            mPip.restoreOrientationLockAfterPip();
 
             // Mirror of the setBackgroundAudioMode(false) revive: the sheet fragment survives the
             // PiP stint, so bring its stream back when the full watch UI returns.
@@ -2933,54 +2459,8 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    /**
-     * Drop any forced orientation for the duration of a PiP stint. A PiP window is sized by its
-     * aspect ratio, never by the activity's orientation request, so nothing is lost while pinned -
-     * but leaving the request in place wedges the task in {@code mode=pinned} (see
-     * {@link #mPrePipOrientation}). The resting {@link #FREE_ORIENTATION} is dropped and put back
-     * too, which keeps the pinned task exactly as it was when the rest state was UNSPECIFIED.
-     */
-    private void releaseOrientationLockForPip() {
-        int requested = getRequestedOrientation();
-        if (requested == ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) {
-            mPrePipOrientation = ORIENTATION_NONE;
-            return;
-        }
-
-        mPrePipOrientation = requested;
-        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        logPip("orientation-released requested=" + requested);
-    }
-
-    /**
-     * Put the pre-PiP orientation back once the watch UI returns, so expanding a video that was
-     * left in fullscreen lands back in fullscreen. Deliberately posted: re-asserting the lock while
-     * the PiP-to-fullscreen transition is still running makes the window rotate mid-animation.
-     */
-    private void restoreOrientationLockAfterPip() {
-        if (mPrePipOrientation == ORIENTATION_NONE) {
-            return;
-        }
-
-        final int restore = mPrePipOrientation;
-        mPrePipOrientation = ORIENTATION_NONE;
-
-        if (mVideoArea == null) {
-            setRequestedOrientation(restore);
-            return;
-        }
-        mVideoArea.post(() -> {
-            // A second PiP entry (or a finish) may have overtaken this post.
-            if (mIsInPip || isFinishing()) {
-                return;
-            }
-            setRequestedOrientation(restore);
-            logPip("orientation-restored requested=" + restore);
-        });
-    }
-
     /** Sparse, credential-free PiP/surface snapshot for OEM/system transition bug reports. */
-    private void logPip(String event) {
+    void logPip(String event) {
         Video video = getVideo();
         boolean textureAttached = mVideoTexture != null && mVideoTexture.getParent() != null;
         boolean textureAvailable = mVideoTexture != null && mVideoTexture.isAvailable();
@@ -3002,81 +2482,8 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     // ---------------------------------------------------------------------------------
-    // Background-playback service (media session + notification; reuses THIS player)
+    // Casting: the activity's own callbacks (the rest is in CastPanel)
     // ---------------------------------------------------------------------------------
-
-    private final ServiceConnection mServiceConnection = new ServiceConnection() {
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder binder) {
-            mPlaybackService = ((MobilePlaybackService.LocalBinder) binder).getService();
-            mServiceBound = true;
-            if (mPlayer != null) {
-                mPlaybackService.attachPlayer(mPlayer, mPresenter, buildContentIntent());
-            }
-        }
-
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            mPlaybackService = null;
-            mServiceBound = false;
-        }
-    };
-
-    private void bindPlaybackService() {
-        Intent intent = new Intent(this, MobilePlaybackService.class);
-        // startService keeps it alive independently of the binding so audio survives backgrounding;
-        // safe to call here because the player is created while this Activity is in the foreground.
-        try {
-            startService(intent);
-        } catch (Exception e) {
-            // Background start restrictions - fall back to bind-only (audio still survives while bound).
-        }
-        bindService(intent, mServiceConnection, Context.BIND_AUTO_CREATE);
-    }
-
-    private void unbindPlaybackService() {
-        if (mServiceBound) {
-            try {
-                unbindService(mServiceConnection);
-            } catch (Exception e) {
-                // not bound
-            }
-            mServiceBound = false;
-        }
-        try {
-            stopService(new Intent(this, MobilePlaybackService.class));
-        } catch (Exception e) {
-            // ignore
-        }
-        mPlaybackService = null;
-    }
-
-    private PendingIntent buildContentIntent() {
-        Intent intent = new Intent(this, MobilePlaybackActivity.class);
-        // REORDER_TO_FRONT: the player may sit BELOW Browse in the shared task (mini-player);
-        // a notification tap must surface the existing instance, not stack a duplicate.
-        intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-        int piFlags = PendingIntent.FLAG_UPDATE_CURRENT
-                | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
-        return PendingIntent.getActivity(this, 0, intent, piFlags);
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Casting (Route B scaffolding, CASTING.md): picker entry point + "Playing on TV" panel.
-    //
-    // The integration is deliberately tiny: the CastSessionManager singleton owns the session
-    // (it outlives this activity - the phone is a remote); this activity only (1) opens the
-    // picker, (2) pauses local playback while a session is active (never tears it down),
-    // (3) mirrors CastEvents into the self-contained overlay panel, and (4) routes newly
-    // selected videos to the TV (see the hooks in setVideo/handleUiStateChange).
-    // ---------------------------------------------------------------------------------
-
-    private void openCastPicker() {
-        cancelAutoHide();
-        // Permission gate + picker open live in CastPickerLauncher (shared with Browse);
-        // presentation stays ours - showPlayerSheet is the immersive-safe presenter.
-        CastPickerLauncher.open(this, this::showPlayerSheet);
-    }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
@@ -3094,442 +2501,6 @@ public class MobilePlaybackActivity extends MobileActivity
             return true;
         }
         return super.dispatchKeyEvent(event);
-    }
-
-    private void setupCastOverlay() {
-        if (mCastOverlay == null) {
-            return;
-        }
-
-        if (mCastPlayPause != null) {
-            mCastPlayPause.setOnClickListener(v -> {
-                if (mCastSessionManager != null) {
-                    if (mCastSessionManager.isPlayingOnTv()) {
-                        mCastSessionManager.pause();
-                    } else {
-                        mCastSessionManager.play();
-                    }
-                    updateCastOverlay();
-                }
-            });
-        }
-
-        View disconnect = findViewById(R.id.mobile_cast_disconnect);
-        if (disconnect != null) {
-            disconnect.setOnClickListener(v -> {
-                if (mCastSessionManager != null) {
-                    mCastSessionManager.disconnect(); // onCastSessionEnded resumes local playback
-                }
-            });
-        }
-
-        View options = findViewById(R.id.mobile_cast_options);
-        if (options != null) {
-            // These are playback capabilities, not generic device settings: Direct gets a real
-            // quality cap; Lounge gets receiver subtitles and an honest TV-remote quality row.
-            options.setOnClickListener(v -> showCastPlaybackOptions());
-        }
-
-        if (mCastSeekBar != null) {
-            // Seconds-granularity bar (int progress can't overflow on any real duration).
-            mCastSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                @Override
-                public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                    if (fromUser && mCastPosition != null) {
-                        mCastPosition.setText(formatTime(progress * 1_000L));
-                    }
-                }
-
-                @Override
-                public void onStartTrackingTouch(SeekBar seekBar) {
-                    mCastScrubbing = true;
-                }
-
-                @Override
-                public void onStopTrackingTouch(SeekBar seekBar) {
-                    mCastScrubbing = false;
-                    if (mCastSessionManager != null && mCastSessionManager.isConnected()) {
-                        mCastSessionManager.seekTo(seekBar.getProgress() * 1_000L);
-                    }
-                }
-            });
-        }
-    }
-
-    private final CastSessionManager.Listener mCastListener = new CastSessionManager.Listener() {
-        @Override
-        public void onCastSessionStarted(CastTarget target) {
-            // Hand playback to the TV: pause the LOCAL player (keep it loaded so disconnect can
-            // resume seamlessly), send the current video at the current position, show the panel.
-            long resumeMs = Math.max(getPositionMs(), 0);
-            if (mPlayer != null) {
-                mPlayer.setPlayWhenReady(false);
-            }
-            Video video = getVideo();
-            mCastSubtitleVssId = null;
-            mCastSubtitleLabel = null;
-            if (video != null && video.videoId != null) {
-                mCastSessionManager.loadVideo(video.videoId, resumeMs);
-            }
-            showCastOverlay();
-            updateCastIconTint();
-        }
-
-        @Override
-        public void onCastSessionState(String videoId, long positionMs, long durationMs, boolean playing) {
-            updateCastOverlay();
-        }
-
-        @Override
-        public void onCastSessionEnded(String reason) {
-            // Resume locally where the TV left off. Listeners fire before the manager resets its
-            // state, so the last cast position is still readable here.
-            long castPositionMs = mCastSessionManager != null ? mCastSessionManager.getPositionMs() : -1;
-            hideCastOverlay();
-            mCastSubtitleVssId = null;
-            mCastSubtitleLabel = null;
-            updateCastIconTint();
-            if (castPositionMs > 0) {
-                setPositionMs(castPositionMs);
-            }
-            setPlayWhenReady(true);
-        }
-    };
-
-    /**
-     * Connected-state affordance on the top-bar cast icon: tinted while a session is live,
-     * stock white otherwise (matches the official app's colored connected icon). This is the
-     * ONE coloured icon state left in the app - everything else states itself with a filled vs
-     * outlined glyph - so it gets its own colour name rather than riding on the theme accent,
-     * which is monochrome. Distinct from the playback red of the progress bar.
-     */
-    private void updateCastIconTint() {
-        if (mCastButton == null) {
-            return;
-        }
-        if (mCastSessionManager != null && mCastSessionManager.isConnected()) {
-            // The player's own (fixed) blue: this icon is over the video in both themes.
-            mCastButton.setColorFilter(getColorInt(R.color.mobile_player_cast_active));
-        } else {
-            mCastButton.clearColorFilter();
-        }
-    }
-
-    private void showCastOverlay() {
-        if (mCastOverlay == null) {
-            return;
-        }
-        CastTarget target = mCastSessionManager != null ? mCastSessionManager.getTarget() : null;
-        if (mCastOverlayTitle != null) {
-            mCastOverlayTitle.setText(getString(R.string.mobile_cast_playing_on,
-                    target != null ? target.getName() : ""));
-        }
-        mCastOverlay.setVisibility(View.VISIBLE);
-        cancelHoldSpeed();
-        updateSeekBarLine(); // the TV plays it now: no local progress line under the overlay
-        hideControls();
-        updateCastOverlay();
-        // 1s remote ticker: CastEvents only arrive on changes; the position interpolates between
-        // them (CastSessionManager.getPositionMs) so the bar moves like a normal player's.
-        Utils.removeCallbacks(mCastProgressRunnable);
-        Utils.postDelayed(mCastProgressRunnable, 1_000);
-    }
-
-    private void hideCastOverlay() {
-        Utils.removeCallbacks(mCastProgressRunnable);
-        if (mCastOverlay != null) {
-            mCastOverlay.setVisibility(View.GONE);
-        }
-        updateSeekBarLine();
-    }
-
-    private void updateCastOverlay() {
-        if (mCastOverlay == null || mCastOverlay.getVisibility() != View.VISIBLE
-                || mCastSessionManager == null) {
-            return;
-        }
-
-        long positionMs = Math.max(mCastSessionManager.getPositionMs(), 0);
-        long durationMs = Math.max(mCastSessionManager.getDurationMs(), 0);
-        Video currentVideo = getVideo();
-        boolean isLive = currentVideo != null && currentVideo.isLive
-                && Helpers.equals(currentVideo.videoId, mCastSessionManager.getVideoId());
-
-        if (mCastPlayPause != null) {
-            boolean playing = mCastSessionManager.isPlayingOnTv();
-            mCastPlayPause.setImageResource(playing ? R.drawable.ic_player_pause : R.drawable.ic_player_play);
-            mCastPlayPause.setContentDescription(
-                    getString(playing ? R.string.mobile_player_pause : R.string.mobile_player_play));
-        }
-        // Lounge reports long-running livestream position/duration as timestamps from the stream's
-        // original start (for example 1121:36:52), not a useful DVR window. Present the semantic
-        // state instead and disable seeking; VOD keeps the normal elapsed/total timeline.
-        if (mCastLiveChip != null) {
-            mCastLiveChip.setVisibility(isLive ? View.VISIBLE : View.GONE);
-        }
-        if (mCastTimeline != null) {
-            mCastTimeline.setVisibility(isLive ? View.GONE : View.VISIBLE);
-        }
-        if (isLive) {
-            mCastScrubbing = false;
-            return;
-        }
-        if (mCastDuration != null) {
-            mCastDuration.setText(formatTime(durationMs));
-        }
-        if (mCastSeekBar != null) {
-            mCastSeekBar.setMax((int) (durationMs / 1_000));
-            if (!mCastScrubbing) {
-                mCastSeekBar.setProgress((int) (positionMs / 1_000));
-            }
-        }
-        if (mCastPosition != null && !mCastScrubbing) {
-            mCastPosition.setText(formatTime(positionMs));
-        }
-    }
-
-    private final Runnable mCastProgressRunnable = new Runnable() {
-        @Override
-        public void run() {
-            if (mCastOverlay != null && mCastOverlay.getVisibility() == View.VISIBLE) {
-                updateCastOverlay();
-                Utils.postDelayed(this, 1_000);
-            }
-        }
-    };
-
-    /**
-     * Casting has two intentionally different capability sets. Put the real controls in one
-     * obvious sheet instead of sending users back through the device picker:
-     * Direct = phone-side adaptive quality cap; Lounge = receiver-side subtitles, with quality
-     * honestly delegated to the TV player UI.
-     */
-    private void showCastPlaybackOptions() {
-        if (mCastSessionManager == null || !mCastSessionManager.isConnected()) {
-            return;
-        }
-
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
-        LinearLayout content = createSheetContent();
-        addCastSheetHeader(content, R.string.mobile_cast_controls_title,
-                mCastSessionManager.isDirectRoute()
-                        ? R.string.mobile_cast_direct_summary : R.string.mobile_cast_app_summary);
-
-        if (mCastSessionManager.isDirectRoute()) {
-            addMenuRow(content, sheet, R.drawable.ic_player_quality,
-                    R.string.mobile_player_quality, currentDirectCastQualityLabel(), true,
-                    this::showDirectCastQualitySheet);
-            addMenuRow(content, sheet, R.drawable.ic_player_cc_off,
-                    R.string.mobile_player_subtitles,
-                    getString(R.string.mobile_cast_subtitles_need_tv_app), true,
-                    this::confirmSwitchDirectCastForSubtitles);
-        } else {
-            addMenuRow(content, sheet, R.drawable.ic_player_quality,
-                    R.string.mobile_player_quality,
-                    getString(R.string.mobile_cast_quality_tv_remote), false,
-                    () -> showCastSnackbar(R.string.mobile_cast_quality_receiver_help));
-            addMenuRow(content, sheet, R.drawable.ic_player_cc_off,
-                    R.string.mobile_player_subtitles, currentReceiverCaptionsLabel(), true,
-                    this::showReceiverCaptionsSheet);
-        }
-
-        sheet.setContentView(sheetRoot(content));
-        showPlayerSheet(sheet);
-    }
-
-    private void addCastSheetHeader(LinearLayout content, int titleRes, int summaryRes) {
-        TextView title = new TextView(this);
-        title.setText(titleRes);
-        title.setTextColor(getColorInt(R.color.mobile_color_on_surface));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        title.setPadding(dp(20), dp(2), dp(20), dp(4));
-        content.addView(title);
-
-        TextView summary = new TextView(this);
-        summary.setText(summaryRes);
-        summary.setTextColor(getColorInt(R.color.mobile_color_on_surface_secondary));
-        summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        summary.setPadding(dp(20), 0, dp(20), dp(12));
-        content.addView(summary);
-
-        View divider = new View(this);
-        divider.setBackgroundColor(getColorInt(R.color.mobile_color_divider));
-        content.addView(divider, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
-    }
-
-    private String currentDirectCastQualityLabel() {
-        int height = mCastSessionManager != null
-                ? mCastSessionManager.getDirectQualityHeight() : 0;
-        return height > 0
-                ? getString(R.string.mobile_cast_quality_cap, height)
-                : getString(R.string.mobile_cast_quality_auto_1080);
-    }
-
-    /** Direct Cast keeps every compatible rung up to this ceiling, preserving adaptive fallback. */
-    private void showDirectCastQualitySheet() {
-        if (mCastSessionManager == null || !mCastSessionManager.isDirectRoute()) {
-            return;
-        }
-
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_quality, null);
-        dialog.setContentView(content);
-        LinearLayout qualityList = content.findViewById(R.id.quality_sheet_quality_list);
-
-        int selectedHeight = mCastSessionManager.getDirectQualityHeight();
-        addQualityRow(qualityList, getString(R.string.mobile_cast_quality_auto_1080),
-                selectedHeight == 0, () -> {
-                    if (mCastSessionManager != null) {
-                        mCastSessionManager.setDirectQualityHeight(0);
-                    }
-                    dialog.dismiss();
-                });
-
-        java.util.TreeSet<Integer> heights = new java.util.TreeSet<>(java.util.Collections.reverseOrder());
-        List<FormatItem> formats = getVideoFormats();
-        if (formats != null) {
-            for (FormatItem item : formats) {
-                if (item != null && item.getHeight() > 0
-                        && item.getHeight() <= com.newtube.mobile.casting.proxy.MpdRewriter.MAX_VIDEO_HEIGHT) {
-                    heights.add(item.getHeight());
-                }
-            }
-        }
-        for (int height : heights) {
-            addQualityRow(qualityList,
-                    getString(R.string.mobile_cast_quality_cap, height),
-                    selectedHeight == height, () -> {
-                        if (mCastSessionManager != null) {
-                            mCastSessionManager.setDirectQualityHeight(height);
-                        }
-                        dialog.dismiss();
-                    });
-        }
-        showPlayerSheet(dialog);
-    }
-
-    private String currentReceiverCaptionsLabel() {
-        return mCastSubtitleLabel != null
-                ? mCastSubtitleLabel : getString(R.string.mobile_menu_off);
-    }
-
-    /** Actual Lounge setSubtitlesTrack commands, backed by the current video's loaded track list. */
-    private void showReceiverCaptionsSheet() {
-        if (mCastSessionManager == null || mCastSessionManager.isDirectRoute()) {
-            return;
-        }
-
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_captions, null);
-        dialog.setContentView(content);
-        content.findViewById(R.id.captions_sheet_style_divider).setVisibility(View.GONE);
-        content.findViewById(R.id.captions_sheet_style).setVisibility(View.GONE);
-        LinearLayout trackList = content.findViewById(R.id.captions_sheet_track_list);
-
-        addQualityRow(trackList, getString(R.string.mobile_captions_off),
-                mCastSubtitleVssId == null, () -> {
-                    applyReceiverCaption(null);
-                    dialog.dismiss();
-                });
-
-        List<FormatItem> tracks = new ArrayList<>();
-        List<FormatItem> formats = getSubtitleFormats();
-        if (formats != null) {
-            for (FormatItem item : formats) {
-                if (isCaptionTrack(item)) {
-                    tracks.add(item);
-                }
-            }
-        }
-        moveLastUsedCaptionsFirst(tracks);
-        for (FormatItem item : tracks) {
-            String vssId = item.getFormatId();
-            addQualityRow(trackList, captionLabel(item),
-                    Helpers.equals(vssId, mCastSubtitleVssId), () -> {
-                        applyReceiverCaption(item);
-                        dialog.dismiss();
-                    });
-        }
-        if (tracks.isEmpty()) {
-            content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
-        }
-        showPlayerSheet(dialog);
-    }
-
-    private void applyReceiverCaption(@Nullable FormatItem item) {
-        String vssId = item != null ? item.getFormatId() : null;
-        String languageCode = item != null
-                ? castCaptionLanguageCode(item.getFormatId(), item.getLanguage()) : null;
-        if (mCastSessionManager == null
-                || !mCastSessionManager.setReceiverSubtitle(vssId, languageCode)) {
-            showCastSnackbar(R.string.mobile_cast_subtitles_failed);
-            return;
-        }
-        mCastSubtitleVssId = vssId;
-        mCastSubtitleLabel = item != null ? captionLabel(item) : null;
-        showCastSnackbar(item != null
-                ? R.string.mobile_cast_subtitles_sent : R.string.mobile_captions_off_toast);
-    }
-
-    /** Extract BCP-47 from YouTube vss ids (.en / a.en); keep a code-shaped fallback only. */
-    @Nullable
-    static String castCaptionLanguageCode(@Nullable String vssId, @Nullable String fallback) {
-        if (vssId != null && !vssId.isEmpty()) {
-            int dot = vssId.lastIndexOf('.');
-            String candidate = dot >= 0 && dot + 1 < vssId.length()
-                    ? vssId.substring(dot + 1) : vssId;
-            if (candidate.matches("(?i)[a-z]{2,3}([_-][a-z0-9]{2,8})*")) {
-                return candidate.replace('_', '-');
-            }
-        }
-        if (fallback != null && !fallback.isEmpty()
-                && fallback.matches("(?i)[a-z]{2,3}([_-][a-z0-9]{2,8})*")) {
-            return fallback.replace('_', '-');
-        }
-        return null;
-    }
-
-    private void confirmSwitchDirectCastForSubtitles() {
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(
-                this, R.style.MobileAlertDialog)
-                .setTitle(R.string.mobile_cast_switch_subtitles_title)
-                .setMessage(R.string.mobile_cast_switch_subtitles_message)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.mobile_cast_switch_subtitles_positive,
-                        (dialog, which) -> switchDirectCastToTvApp())
-                .show();
-    }
-
-    private void switchDirectCastToTvApp() {
-        if (mCastSessionManager == null || !mCastSessionManager.switchDirectSessionToTvApp()) {
-            showCastSnackbar(R.string.mobile_cast_launch_failed);
-        }
-    }
-
-    private void showCastSnackbar(int messageRes) {
-        com.google.android.material.snackbar.Snackbar.make(
-                findViewById(android.R.id.content), messageRes,
-                com.google.android.material.snackbar.Snackbar.LENGTH_SHORT).show();
-    }
-
-    /**
-     * setVideo hook: while a session is active a newly selected video (related tap, queue,
-     * auto-advance) routes to the TV instead of playing locally. The local engine still loads it
-     * paused underneath, so state/controllers stay consistent and disconnect resumes instantly.
-     */
-    private void maybeRouteVideoToCast(String videoId) {
-        if (mCastSessionManager == null || !mCastSessionManager.isConnected() || videoId == null) {
-            return;
-        }
-        if (!Helpers.equals(videoId, mCastSessionManager.getVideoId())) {
-            mCastSubtitleVssId = null;
-            mCastSubtitleLabel = null;
-            mCastSessionManager.loadVideo(videoId, 0);
-        }
-        if (mPlayer != null) {
-            mPlayer.setPlayWhenReady(false);
-        }
-        showCastOverlay(); // refresh the "Playing on <TV>" panel over the new video
     }
 
     // ---------------------------------------------------------------------------------
@@ -3564,7 +2535,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    private void showControlsInternal(boolean animate) {
+    void showControlsInternal(boolean animate) {
         mControlsVisible = true;
         mControlsRoot.setVisibility(View.VISIBLE);
         mControlsRoot.animate().cancel();
@@ -3577,9 +2548,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (mScrubChromeHidden && !mScrubbing) {
             setScrubChrome(false); // a drag that ended while hidden must not leave them invisible
         }
-        if (mChapterButton != null) {
-            mChapterButton.setClickable(!mScrubChromeHidden && !mScrubbing);
-        }
+        mChapters.setButtonClickable(!mScrubChromeHidden && !mScrubbing);
         mTimeBar.setShown(true, animate);
         updatePlayPauseIcon();
 
@@ -3594,16 +2563,14 @@ public class MobilePlaybackActivity extends MobileActivity
         armAutoHide();
     }
 
-    private void hideControls() {
+    void hideControls() {
         if (!mControlsVisible) {
             return;
         }
 
         mControlsVisible = false;
         cancelAutoHide();
-        if (mChapterButton != null) {
-            mChapterButton.setClickable(false);
-        }
+        mChapters.setButtonClickable(false);
         // NEWTUBE(perf): controls hidden -> the progress loop stops; in portrait the seek bar's line
         // keeps a slower one (startProgressUpdates picks).
         startProgressUpdates();
@@ -3621,7 +2588,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    private void armAutoHide() {
+    void armAutoHide() {
         cancelAutoHide();
         if (!mIsStopped) {
             Utils.postDelayed(mHideControlsRunnable, AUTO_HIDE_MS);
@@ -3681,7 +2648,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    private void cancelAutoHide() {
+    void cancelAutoHide() {
         Utils.removeCallbacks(mHideControlsRunnable);
     }
 
@@ -3695,7 +2662,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     private void onAutoHideTick() {
-        if (!mControlsVisible || mIsStopped || isPlayerSheetShown()) {
+        if (!mControlsVisible || mIsStopped || mSheets.isPlayerSheetShown()) {
             return; // a sheet re-arms this when the last one closes (showPlayerSheet)
         }
 
@@ -3709,7 +2676,7 @@ public class MobilePlaybackActivity extends MobileActivity
         hideControls();
     }
 
-    private void togglePlayPause() {
+    void togglePlayPause() {
         if (mExoPlayerController == null) {
             return;
         }
@@ -3738,7 +2705,7 @@ public class MobilePlaybackActivity extends MobileActivity
         armAutoHide();
     }
 
-    private void toggleFullscreen() {
+    void toggleFullscreen() {
         int windowOrientation = getResources().getConfiguration().orientation;
         boolean toLandscape =
                 layoutOrientation() != Configuration.ORIENTATION_LANDSCAPE;
@@ -3788,7 +2755,7 @@ public class MobilePlaybackActivity extends MobileActivity
         mRotationFallbackTarget = target;
         mRotationFallbackFrom = windowOrientation;
         if (mContainer != null) {
-            mContainer.postDelayed(mRotationFallback, FULLSCREEN_ROTATION_WAIT_MS);
+            mContainer.postDelayed(mRotationFallback, PlayerSwipes.FULLSCREEN_ROTATION_WAIT_MS);
         }
         armAutoHide();
     }
@@ -3896,7 +2863,7 @@ public class MobilePlaybackActivity extends MobileActivity
      */
     private boolean mPipLayoutHold;
 
-    private int layoutOrientation() {
+    int layoutOrientation() {
         return layoutOrientation(getResources().getConfiguration().orientation);
     }
 
@@ -3935,7 +2902,7 @@ public class MobilePlaybackActivity extends MobileActivity
         applyWatchLayoutForOrientation(layout);
         applySystemBarsForOrientation(layout);
         updateFullscreenIcon(layout);
-        onFullscreenSwipeConfigured();
+        mSwipes.onFullscreenSwipeConfigured();
         if (mVideoArea != null) {
             mVideoArea.post(this::updatePipActions);
         }
@@ -4048,7 +3015,7 @@ public class MobilePlaybackActivity extends MobileActivity
      *       (0.25x..2x+). Same reasoning - the plain click can just toggle the remembered speed.</li>
      * </ul>
      */
-    private void openPlayerOption(int actionId, boolean asLongClick) {
+    void openPlayerOption(int actionId, boolean asLongClick) {
         if (mPresenter == null) {
             return;
         }
@@ -4068,467 +3035,34 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     // ---------------------------------------------------------------------------------
-    // Gear menu: every player option beyond the overlay's YouTube-style trio (cast/CC/gear)
-    // + transport + fullscreen.
-    //
-    // The everyday actions (Quality / Speed / PiP) head the sheet; the long tail follows. Each
-    // row dispatches an R.id.action_* through PlaybackPresenter (same vocabulary the TV
-    // VideoPlayerGlue used) so the reused PlayerUIController does the real work: dialog-opening
-    // actions (repeat/zoom/playlist/queue) show their AppDialog via the touch
-    // MobileAppDialogActivity; simple toggles (stats/screen-off) flip and are reflected here.
-    // Actions with no mobile meaning (AFR) are omitted. There is no rotate lock: rotation follows
-    // the phone; the fullscreen button forces an orientation until the phone is held that way
-    // (toggleFullscreen / OrientationHandBack).
+    // Option sheets: PlayerSheets shows and builds them, PlayerGearMenu is the gear's.
     // ---------------------------------------------------------------------------------
 
-    private void openPlayerMenu() {
-        if (mPresenter == null) {
-            return;
-        }
-
-        cancelAutoHide();
-
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
-        LinearLayout content = createSheetContent();
-
-        // Mirrors the official app's gear sheet: no title, a handful of everyday rows, icon +
-        // current value on every everyday action; the long tail nests behind "More". Quality opens
-        // the simple YouTube-style picker (Auto + resolutions) - the exhaustive TV HQ dialog stays
-        // reachable for power users deeper in that sheet.
-        addMenuRow(content, sheet, R.drawable.ic_player_quality, R.string.mobile_player_quality,
-                currentQualityLabel(), true, this::showQualitySheet);
-        // Audio track, like YouTube: only on videos that ship more than one language (dubs).
-        List<AudioTrackChoices.Choice> audioChoices = audioTrackChoices();
-        if (audioChoices.size() > 1) {
-            AudioTrackChoices.Choice playing = AudioTrackChoices.selected(audioChoices);
-            addMenuRow(content, sheet, R.drawable.ic_player_audio_track,
-                    R.string.mobile_player_audio_track, playing != null ? playing.label : null,
-                    true, this::showAudioTrackSheet);
-        }
-        // Captions: the native captions sheet (same target as long-pressing the overlay CC button).
-        addMenuRow(content, sheet, R.drawable.ic_player_cc_off, R.string.mobile_player_subtitles,
-                currentCaptionsLabel(), true, this::showCaptionsSheet);
-        // Speed: the native preset sheet; the exhaustive TV dialog nests behind its "More speeds".
-        addMenuRow(content, sheet, R.drawable.ic_player_speed, R.string.mobile_player_speed,
-                currentSpeedLabel(), true, this::showSpeedSheet);
-        if (Helpers.isPictureInPictureSupported(this)) {
-            addMenuRow(content, sheet, R.drawable.ic_player_pip, R.string.mobile_player_pip,
-                    null, false, this::enterPipFromMenu);
-        }
-        addMenuRow(content, sheet, R.drawable.ic_mobile_settings, R.string.mobile_menu_more,
-                null, true, this::openPlayerMoreMenu);
-
-        sheet.setContentView(sheetRoot(content));
-        showPlayerSheet(sheet);
+    LinearLayout createSheetContent() {
+        return mSheets.createSheetContent();
     }
 
-    /** The gear sheet's "More" level: the long tail of SmartTube player actions. */
-    private void openPlayerMoreMenu() {
-        if (mPresenter == null) {
-            return;
-        }
-
-        cancelAutoHide();
-
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
-        LinearLayout content = createSheetContent();
-
-        // Effective, not stored: a Shuffle started from the playlist page is scoped to that queue
-        // (QueuePlaybackMode) and never reaches PlayerData, so reading the stored mode alone would
-        // show "Off" while the queue is visibly shuffling.
-        boolean shuffleOn = isShuffling();
-        boolean statsOn = getButtonState(R.id.action_video_stats) == BUTTON_ON;
-
-        // Repeat mode -> playback-mode dialog (long-click path always opens the picker; the plain
-        // click just cycles). The dialog includes Shuffle among its radio options too.
-        addMenuRow(content, sheet, R.drawable.ic_player_repeat, R.string.mobile_menu_repeat,
-                null, true, () -> openPlayerOption(R.id.action_repeat, true));
-        // Dedicated Shuffle toggle (SHUFFLE <-> ALL) for quick access.
-        addMenuRow(content, sheet, R.drawable.ic_player_shuffle, R.string.mobile_menu_shuffle,
-                stateLabel(shuffleOn), false, this::toggleShuffleMode);
-        // Video zoom: how the picture fills the player (PlayerUIController.onVideoZoom).
-        addMenuRow(content, sheet, R.drawable.ic_player_zoom, R.string.mobile_menu_zoom,
-                null, true, () -> openPlayerOption(R.id.action_video_zoom, false));
-        // Play as audio / background mode (PiP-on-home etc.).
-        addMenuRow(content, sheet, R.drawable.ic_player_background, R.string.mobile_menu_background,
-                null, true, this::openBackgroundModeDialog);
-        // (No screen-off/dimming row: the TV screensaver doesn't exist on mobile - power button +
-        // background playback cover that use case.)
-        // Add to playlist.
-        addMenuRow(content, sheet, R.drawable.ic_player_playlist_add, R.string.mobile_menu_playlist_add,
-                null, true, () -> openPlayerOption(R.id.action_playlist_add, false));
-        // Download (same target as the watch-page pill), with its state as the trailing value.
-        if (VideoDownloads.canDownload(getVideo()) || currentDownload() != null) {
-            addMenuRow(content, sheet, R.drawable.ic_watch_download, R.string.dialog_download,
-                    downloadStateLabel(), true, this::onDownloadTapped);
-        }
-        // Playback queue.
-        addMenuRow(content, sheet, R.drawable.ic_player_queue, R.string.mobile_menu_queue,
-                null, true, () -> openPlayerOption(R.id.action_playback_queue, false));
-        // Stats for nerds (debug overlay) toggle.
-        addMenuRow(content, sheet, R.drawable.ic_player_stats, R.string.mobile_menu_stats,
-                stateLabel(statsOn), false, () -> openPlayerOption(R.id.action_video_stats, false));
-
-        sheet.setContentView(sheetRoot(content));
-        showPlayerSheet(sheet);
+    static View sheetRoot(LinearLayout content) {
+        return PlayerSheets.sheetRoot(content);
     }
-
-    /**
-     * Shared scaffold for the gear sheets: rounded background + drag handle, no title. Returns the
-     * column the rows go in; the sheet's content view is {@link #sheetRoot} of it.
-     *
-     * <p>NEWTUBE(sheet-landscape): the rows scroll under a fixed handle. The column used to be the
-     * sheet itself, so the More level - taller than a phone held sideways - ran over the top of the
-     * screen with its last rows below the bottom, and a drag meant to reach them dragged the whole
-     * sheet away instead. In a scroll view the sheet's own drag only takes over once the list is at
-     * its top (nested scrolling), like any Material sheet.</p>
-     */
-    private LinearLayout createSheetContent() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundResource(R.drawable.bg_mobile_sheet);
-        root.setPadding(0, dp(8), 0, 0);
-
-        View handle = new View(this);
-        LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(36), dp(4));
-        handleLp.gravity = Gravity.CENTER_HORIZONTAL;
-        handleLp.bottomMargin = dp(8);
-        handle.setLayoutParams(handleLp);
-        handle.setBackgroundResource(R.drawable.bg_mobile_sheet_handle);
-        root.addView(handle);
-
-        NestedScrollView scroll = new NestedScrollView(this);
-        scroll.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        root.addView(scroll);
-
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, 0, 0, dp(16));
-        scroll.addView(content, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        return content;
-    }
-
-    /** The sheet view around a column from {@link #createSheetContent}. */
-    private static View sheetRoot(LinearLayout content) {
-        return content.getRootView(); // not attached yet: the topmost parent, the scaffold's root
-    }
-
-    /**
-     * Trailing value for the Quality row, official-app style: "Auto (720p)" while adaptive
-     * (the rung actually playing right now), the pinned rung's label otherwise.
-     *
-     * <p>The rung playing is the player's own video format. The controller's
-     * {@code getVideoFormat()} answers with the format the app asked for, and in Auto that is the
-     * ceiling preset: every video read "Auto (1080p60)", a 30 fps one whose list stops at 720p
-     * too.</p>
-     */
-    private String currentQualityLabel() {
-        PlayerData playerData = PlayerData.instance(this);
-        FormatItem tempOverride = playerData.getTempVideoFormat();
-        FormatItem chosen = tempOverride != null ? tempOverride : playerData.getFormat(FormatItem.TYPE_VIDEO);
-
-        if (!isAutoFormat(chosen) && chosen.getHeight() > 0) {
-            return qualityLabel(chosen);
-        }
-
-        androidx.media3.common.Format playing = mPlayer != null ? mPlayer.getVideoFormat() : null;
-        return playing != null && playing.height > 0
-                ? getString(R.string.mobile_quality_auto_current, qualityLabel(playing.width, playing.height, playing.frameRate))
-                : getString(R.string.mobile_quality_auto_short);
-    }
-
-    /** Trailing value for the Speed row: "Normal", "1.5x", ... */
-    private String currentSpeedLabel() {
-        float speed = mExoPlayerController != null ? mExoPlayerController.getSpeed() : -1;
-        return speedLabel(speed <= 0 ? 1f : speed);
-    }
-
-    /**
-     * NEWTUBE(theme): the sheets shown over this screen, closed by a theme change (onThemeChanged)
-     * and by a turn to the other orientation (onConfigurationChanged).
-     */
-    private final List<java.lang.ref.WeakReference<BottomSheetDialog>> mShownSheets = new ArrayList<>();
-
-    /** The layout orientation the last sheet opened in. */
-    private int mSheetsOrientation = Configuration.ORIENTATION_UNDEFINED;
 
     private void dismissPlayerSheets() {
-        for (java.lang.ref.WeakReference<BottomSheetDialog> ref : mShownSheets) {
-            BottomSheetDialog sheet = ref.get();
-            if (sheet != null && sheet.isShowing()) {
-                sheet.dismiss();
-            }
-        }
-        mShownSheets.clear();
-        if (mBellSheet != null) {
-            mBellSheet.dismiss();
-        }
+        mSheets.dismissPlayerSheets();
+        mWatchActions.dismissBellSheet();
     }
 
-    /**
-     * A bare BottomSheetDialog over the player misbehaves two ways: it opens half-collapsed at the
-     * default auto peek height (tall content ends up cut off below the screen edge), and in the
-     * immersive landscape player its focusable window re-summons the system bars, shifting the
-     * sheet's layout so it lands partly off-screen. Every in-player sheet must open through here:
-     * expanded and never collapsible, shown focus-less first with the player's hidden bars asked
-     * for on its own window too (focus is restored right after, per the standard immersive-dialog
-     * recipe) so the bars stay hidden.
-     */
-    private void showPlayerSheet(BottomSheetDialog dialog) {
-        pruneShownSheets();
-        mShownSheets.add(new java.lang.ref.WeakReference<>(dialog));
-        mSheetsOrientation = layoutOrientation();
-        Window window = dialog.getWindow();
-        boolean immersive = mSheetsOrientation == Configuration.ORIENTATION_LANDSCAPE;
-        if (immersive && window != null) {
-            window.setFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
-            window.getDecorView().setSystemUiVisibility(
-                    getWindow().getDecorView().getSystemUiVisibility());
-            // NEWTUBE(sheet-landscape): the copy above carries nothing from Android 12 on (the
-            // player hides its bars through the insets controller): the bars came back over the
-            // video and the sheet jumped up a moment after its entrance.
-            MobileSheets.keepSystemBarsHidden(window);
-        }
-        if (immersive) {
-            // NEWTUBE(sheet-landscape): most of these sheets are taller than a phone held sideways.
-            // Uncapped, a sheet that did not fit filled the screen up to its top edge; capped, it
-            // stops short of it, the video stays in sight above, and its list scrolls.
-            int cap = landscapeSheetMaxHeight();
-            if (cap > 0) {
-                MobileSheets.capHeight(dialog, cap);
-            }
-        }
-
-        // NEWTUBE(sheet-landscape): the controls stay as they were for as long as a sheet is up -
-        // neither timer pulls them out from under it (showOverlay, onAutoHideTick) - and their
-        // countdown starts again when the last sheet closes. The shared UI timer hid them ~2 s
-        // into a sheet, so the whole picture behind it changed while the person was choosing.
-        // Hooked on the window, not a dismiss listener: callers (chapters, cast) keep their own.
-        cancelAutoHide();
-        if (window != null) {
-            View decor = window.getDecorView();
-            decor.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-                @Override
-                public void onViewAttachedToWindow(@NonNull View v) {
-                }
-
-                @Override
-                public void onViewDetachedFromWindow(@NonNull View v) {
-                    v.removeOnAttachStateChangeListener(this);
-                    // Posted: a row that opens the next sheet dismisses this one first.
-                    Utils.post(MobilePlaybackActivity.this::onPlayerSheetClosed);
-                }
-            });
-        }
-
-        // NEWTUBE(sheet-landscape): expanded before the first layout. Asked for in the show
-        // listener, it came too late for that layout: a sheet taller than its peek opened as a
-        // stub (one row, or just its title) and only snapped fully open on the next layout -
-        // a second or two later, when the bars came back.
-        BottomSheetBehavior<?> behavior = dialog.getBehavior();
-        behavior.setSkipCollapsed(true);
-        behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
-        if (immersive && window != null) {
-            dialog.setOnShowListener(d -> window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE));
-        }
-
-        dialog.show();
+    /** Every in-player sheet must open through here (see {@link PlayerSheets#showPlayerSheet}). */
+    void showPlayerSheet(BottomSheetDialog dialog) {
+        mSheets.showPlayerSheet(dialog);
     }
 
-    /** The free space left above a sheet over the fullscreen video (see showPlayerSheet). */
-    private static final int LANDSCAPE_SHEET_TOP_GAP_DP = 48;
-
-    private int landscapeSheetMaxHeight() {
-        View decor = getWindow().getDecorView();
-        int height = decor.getHeight();
-        return height > 0 ? height - dp(LANDSCAPE_SHEET_TOP_GAP_DP) : 0;
+    void addMenuRow(LinearLayout container, BottomSheetDialog sheet, int iconRes,
+                    int labelRes, String trailing, boolean chevron, Runnable action) {
+        mSheets.addMenuRow(container, sheet, iconRes, labelRes, trailing, chevron, action);
     }
 
-    private void pruneShownSheets() {
-        for (int i = mShownSheets.size() - 1; i >= 0; i--) {
-            BottomSheetDialog shown = mShownSheets.get(i).get();
-            if (shown == null || !shown.isShowing()) {
-                mShownSheets.remove(i);
-            }
-        }
-    }
-
-    /**
-     * A sheet from {@link #showPlayerSheet} is open over the player, or a picker screen is
-     * ({@code MobileAppDialogActivity}: Repeat, Zoom, Save to playlist...), or is on its way.
-     */
-    private boolean isPlayerSheetShown() {
-        pruneShownSheets();
-        return !mShownSheets.isEmpty() || MobileSheets.isPickerShown()
-                || AppDialogPresenter.instance(this).isDialogShown(); // the screen still on its way
-    }
-
-    private void onPlayerSheetClosed() {
-        if (!isPlayerSheetShown() && !isFinishing()) {
-            armAutoHide();
-        }
-    }
-
-    /**
-     * One gear-sheet row, official-app anatomy: leading icon, label, then (optionally) the
-     * current value in secondary color and a chevron when the row opens a sub-picker.
-     */
-    private void addMenuRow(LinearLayout container, BottomSheetDialog sheet, int iconRes,
-                            int labelRes, String trailing, boolean chevron, Runnable action) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setClickable(true);
-        row.setFocusable(true);
-        row.setBackgroundResource(resolveSelectableItemBackground());
-        // 48dp, the pickers' row (item_mobile_quality_row) and the official app's.
-        row.setPadding(dp(20), dp(13), dp(20), dp(13));
-        row.setLayoutParams(new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        ImageView icon = new ImageView(this);
-        icon.setImageResource(iconRes);
-        icon.setColorFilter(getColorInt(R.color.mobile_color_on_surface));
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(dp(24), dp(24));
-        iconLp.setMarginEnd(dp(20));
-        icon.setLayoutParams(iconLp);
-        row.addView(icon);
-
-        TextView label = new TextView(this);
-        label.setText(labelRes);
-        label.setTextColor(getColorInt(R.color.mobile_color_on_surface));
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        label.setLayoutParams(new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(label);
-
-        if (trailing != null) {
-            TextView state = new TextView(this);
-            state.setText(trailing);
-            state.setTextColor(getColorInt(R.color.mobile_color_on_surface_secondary));
-            state.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            row.addView(state);
-        }
-
-        if (chevron) {
-            ImageView arrow = new ImageView(this);
-            arrow.setImageResource(R.drawable.ic_chevron_right);
-            arrow.setColorFilter(getColorInt(R.color.mobile_color_on_surface_secondary));
-            LinearLayout.LayoutParams arrowLp = new LinearLayout.LayoutParams(dp(20), dp(20));
-            arrowLp.setMarginStart(dp(4));
-            arrow.setLayoutParams(arrowLp);
-            row.addView(arrow);
-        }
-
-        row.setOnClickListener(v -> {
-            if (mSheetHandingOff == sheet) {
-                return; // already opening what a row asked for
-            }
-            if (!chevron) {
-                sheet.dismiss();
-                action.run();
-                return;
-            }
-            action.run();
-            handOffSheet(sheet);
-        });
-
-        container.addView(row);
-    }
-
-    /** NEWTUBE(sheet-landscape): the sheet waiting for what one of its rows opened (handOffSheet). */
-    @Nullable private BottomSheetDialog mSheetHandingOff;
-
-    /** Longest a sheet waits for the picker its row opened before it leaves anyway. */
-    private static final long SHEET_HAND_OFF_TIMEOUT_MS = 1_000;
-
-    /**
-     * NEWTUBE(sheet-landscape): {@code sheet}'s row opened the next level - another sheet, or a
-     * picker screen (Repeat, Zoom, Save to playlist...). Closing the sheet first left a gap: for
-     * a moment, or a second on a slow phone, the bare bright video and its controls showed between
-     * the two dimmed menus. Now the next level comes up first: over a sheet already shown, this
-     * one fades out under it at once; for a picker screen, it waits until that screen's sheet
-     * starts sliding in. Anything else - a confirmation dialog, a message, a picker that loads
-     * first (Download) - and it closes at once, as it always did: waiting for a screen that is
-     * not coming kept it up a second and then took it away under whatever had opened.
-     */
-    private void handOffSheet(BottomSheetDialog sheet) {
-        if (!sheet.isShowing()) {
-            return;
-        }
-        pruneShownSheets();
-        for (java.lang.ref.WeakReference<BottomSheetDialog> ref : mShownSheets) {
-            if (ref.get() != null && ref.get() != sheet) {
-                sheet.dismiss(); // the next sheet is already on top
-                return;
-            }
-        }
-        if (!AppDialogPresenter.instance(this).isDialogShown()) { // true while its screen is pending
-            sheet.dismiss();
-            return;
-        }
-        mSheetHandingOff = sheet;
-        Runnable leave = new Runnable() {
-            @Override
-            public void run() {
-                Utils.removeCallbacks(this);
-                if (mSheetHandingOff == sheet) {
-                    mSheetHandingOff = null;
-                    MobileSheets.setCoveringSheetListener(null);
-                }
-                if (sheet.isShowing()) {
-                    sheet.dismiss();
-                }
-            }
-        };
-        MobileSheets.setCoveringSheetListener(leave);
-        Utils.postDelayed(leave, SHEET_HAND_OFF_TIMEOUT_MS);
-    }
-
-    private String stateLabel(boolean on) {
-        return getString(on ? R.string.mobile_menu_on : R.string.mobile_menu_off);
-    }
-
-    private int resolveSelectableItemBackground() {
-        TypedValue tv = new TypedValue();
-        getTheme().resolveAttribute(android.R.attr.selectableItemBackground, tv, true);
-        return tv.resourceId;
-    }
-
-    private int dp(int value) {
+    int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    /** Toggle the SmartTube playback mode between Shuffle and All (default). Persisted in PlayerData. */
-    /** Shuffling right now, whether that came from the stored mode or from this queue. */
-    private boolean isShuffling() {
-        return PlayerData.instance(this).getPlaybackMode() == PlayerConstants.PLAYBACK_MODE_SHUFFLE
-                || QueuePlaybackMode.coversQueueOf(getVideo());
-    }
-
-    private void toggleShuffleMode() {
-        // Off when anything is shuffling - including a queue-scoped shuffle, which the write below
-        // clears (PlayerData.setPlaybackMode drops the override). Reading only the stored mode
-        // would turn a "stop shuffling" tap into "shuffle everything from now on".
-        int mode = isShuffling() ? PlayerConstants.PLAYBACK_MODE_ALL : PlayerConstants.PLAYBACK_MODE_SHUFFLE;
-        PlayerData.instance(this).setPlaybackMode(mode);
-        // Reflect on the (hidden) repeat button state so the menu shows the right On/Off next time.
-        setButtonState(R.id.action_repeat, mode);
-    }
-
-    /** Open the Play-in-background / audio-mode option dialog via the reused AppDialog path. */
-    private void openBackgroundModeDialog() {
-        cancelAutoHide();
-        AppDialogPresenter dialog = AppDialogPresenter.instance(this);
-        OptionCategory category = AppDialogUtil.createBackgroundPlaybackCategory(
-                this, PlayerData.instance(this), GeneralData.instance(this));
-        dialog.appendRadioCategory(category.title, category.options);
-        dialog.showDialog(getString(R.string.mobile_menu_background));
     }
 
     private void updateFullscreenIcon(int orientation) {
@@ -4665,7 +3199,7 @@ public class MobilePlaybackActivity extends MobileActivity
             setTextIfChanged(mPositionView, formatTime(position));
             setTextIfChanged(mDurationView, getString(R.string.mobile_player_duration, formatTime(duration)));
             updateLiveChip(position, duration);
-            updateChapterButton(position);
+            mChapters.updateChapterButton(position);
         }
 
         updatePlayPauseIcon();
@@ -4710,7 +3244,7 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    private String formatTime(long timeMs) {
+    String formatTime(long timeMs) {
         if (timeMs < 0) {
             timeMs = 0;
         }
@@ -5093,7 +3627,7 @@ public class MobilePlaybackActivity extends MobileActivity
     @Nullable
     private String mTappedStillVideoId;
 
-    private void seedTappedStill(@Nullable Video video, @Nullable ImageView thumbnail) {
+    void seedTappedStill(@Nullable Video video, @Nullable ImageView thumbnail) {
         mTappedStill = null;
         mTappedStillVideoId = null;
         if (video == null || video.videoId == null || thumbnail == null || thumbnail.getDrawable() == null
@@ -5236,7 +3770,7 @@ public class MobilePlaybackActivity extends MobileActivity
                 + Integer.toHexString(System.identityHashCode(Glide.with(this))));
     }
 
-    private void releaseImageRequests(String why) {
+    void releaseImageRequests(String why) {
         Utils.removeCallbacks(mReleaseImageRequests);
         if (!mImageRequestsHeld) {
             return;
@@ -5308,7 +3842,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * within the first frames. Kept short on purpose: Codex's review of the plan warned that a long
      * fade reads as a slower start.
      */
-    private static final long STILL_REVEAL_MS = 100;
+    static final long STILL_REVEAL_MS = 100;
 
     /** As {@link #hideLoadingStillImmediately}, fading the still off over {@link #STILL_REVEAL_MS}. */
     static boolean fadeOutLoadingStill(@Nullable ImageView still) {
@@ -5360,362 +3894,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     // ---------------------------------------------------------------------------------
-    // NEWTUBE(gestures): the player's swipes (PlayerContainerLayout.SwipeListener, issue #12).
-    // Portrait: down minimizes, up goes fullscreen. Fullscreen: down comes back out, and up/down on
-    // the left or right 3/8 sets the brightness or the volume. Sideways anywhere seeks, like a
-    // drag on the seek bar. Nothing starts while the finger holds 2x, a seek bar drag or a morph
-    // is under way, or the player is in PiP.
-    // ---------------------------------------------------------------------------------
-
-    private static final int SWIPE_MINIMIZE = 1;
-    private static final int SWIPE_ENTER_FULLSCREEN = 2;
-    private static final int SWIPE_EXIT_FULLSCREEN = 3;
-    private static final int SWIPE_BRIGHTNESS = 4;
-    private static final int SWIPE_VOLUME = 5;
-    private static final int SWIPE_SEEK = 6;
-    /**
-     * Fullscreen: this share of the screen on the left (brightness) and the right (volume) - the
-     * zones of ReVanced's swipe controls, which most people who swipe on YouTube learned them from.
-     * The quarter between them keeps YouTube's swipe down out of fullscreen.
-     */
-    private static final float LEVEL_ZONE = 3f / 8f;
-    /** The fullscreen swipes stick and click like the minimize one; a flick this fast (dp/s) goes at once. */
-    private static final float FULLSCREEN_FLICK_DP = 800f;
-    private static final long FULLSCREEN_ROTATION_WAIT_MS = 700;
-    /**
-     * YouTube 21.18, measured: dragged down, the fullscreen video shrinks to 95% within ~38 dp and
-     * slides down until 30% of its height, where it stops dead.
-     */
-    private static final float FULLSCREEN_PULL_SCALE = 0.95f;
-    private static final float FULLSCREEN_PULL_SCALE_DP = 38f;
-    private static final float FULLSCREEN_PULL_MAX = 0.3f;
-
-    private SwipeLevels mSwipeLevels;
-    private float mSwipeDownRawX;
-    /** Finger travel when a level swipe was recognized: the level starts moving from there. */
-    private float mSwipeStartDy;
-    @Nullable
-    private MagneticDrag mFullscreenMagnet;
-    /** SWIPE_ENTER_FULLSCREEN / SWIPE_EXIT_FULLSCREEN while one is under the finger or settling. */
-    private int mFullscreenSwipe;
-    @Nullable
-    private ValueAnimator mFullscreenSettle;
-
-    @Override
-    public int onSwipeStart(int direction, float downRawX, float downRawY, float dx, float dy) {
-        if (mClosing || mIsInPip || mPipEnterPending || mScrubbing || mBackPreview
-                || mFullscreenSwipe != 0 || mVideoArea == null
-                || (mExoPlayerController != null && mExoPlayerController.isHoldSpeedOn())) {
-            return PlayerContainerLayout.SWIPE_NONE;
-        }
-        mSwipeDownRawX = downRawX;
-        boolean vertical = direction == PlayerContainerLayout.UP || direction == PlayerContainerLayout.DOWN;
-        if (!vertical) {
-            return beginSeekSwipe(downRawX + dx);
-        }
-        if (!isLandscape()) {
-            if (direction == PlayerContainerLayout.DOWN) {
-                return canStartDismissDrag() ? SWIPE_MINIMIZE : PlayerContainerLayout.SWIPE_NONE;
-            }
-            return beginFullscreenSwipe(SWIPE_ENTER_FULLSCREEN);
-        }
-        int level = levelSwipeAt(downRawX);
-        if (level != PlayerContainerLayout.SWIPE_NONE) {
-            mSwipeStartDy = dy;
-            hideControls();
-            mSwipeLevels.begin(level == SWIPE_VOLUME ? SwipeLevels.VOLUME : SwipeLevels.BRIGHTNESS,
-                    mVideoArea.getHeight());
-            return level;
-        }
-        return direction == PlayerContainerLayout.DOWN
-                ? beginFullscreenSwipe(SWIPE_EXIT_FULLSCREEN) : PlayerContainerLayout.SWIPE_NONE;
-    }
-
-    @Override
-    public void onSwipeMove(int swipe, float dx, float dy) {
-        switch (swipe) {
-            case SWIPE_MINIMIZE:
-                onDismissDrag(Math.max(0f, dy));
-                break;
-            case SWIPE_ENTER_FULLSCREEN:
-            case SWIPE_EXIT_FULLSCREEN:
-                if (mFullscreenSwipe == swipe) { // else a configuration change ended it under the finger
-                    fullscreenMagnet().move(Math.max(0f, swipe == SWIPE_ENTER_FULLSCREEN ? -dy : dy));
-                }
-                break;
-            case SWIPE_BRIGHTNESS:
-            case SWIPE_VOLUME:
-                mSwipeLevels.move(mSwipeStartDy - dy);
-                break;
-            case SWIPE_SEEK:
-                mTimeBar.moveSwipeScrub(mSwipeDownRawX + dx);
-                break;
-            default:
-                break;
-        }
-    }
-
-    @Override
-    public void onSwipeReleased(int swipe, float dx, float dy, float xVelocity, float yVelocity) {
-        switch (swipe) {
-            case SWIPE_MINIMIZE:
-                onDismissDragReleased(Math.max(0f, dy), yVelocity);
-                break;
-            case SWIPE_ENTER_FULLSCREEN:
-            case SWIPE_EXIT_FULLSCREEN:
-                if (mFullscreenSwipe == swipe) {
-                    boolean up = swipe == SWIPE_ENTER_FULLSCREEN;
-                    fullscreenMagnet().move(Math.max(0f, up ? -dy : dy));
-                    endFullscreenSwipe(up ? -yVelocity : yVelocity);
-                }
-                break;
-            case SWIPE_BRIGHTNESS:
-            case SWIPE_VOLUME:
-                mSwipeLevels.move(mSwipeStartDy - dy);
-                mSwipeLevels.end();
-                break;
-            case SWIPE_SEEK:
-                mTimeBar.moveSwipeScrub(mSwipeDownRawX + dx);
-                mTimeBar.stopSwipeScrub(false);
-                break;
-            default:
-                break;
-        }
-    }
-
-    @Override
-    public void onSwipeCancelled(int swipe) {
-        switch (swipe) {
-            case SWIPE_MINIMIZE:
-                onDismissDragCancelled();
-                break;
-            case SWIPE_ENTER_FULLSCREEN:
-            case SWIPE_EXIT_FULLSCREEN:
-                if (mFullscreenSwipe == swipe) {
-                    fullscreenMagnet().finish();
-                    settleFullscreenPull();
-                }
-                break;
-            case SWIPE_BRIGHTNESS:
-            case SWIPE_VOLUME:
-                mSwipeLevels.end();
-                break;
-            case SWIPE_SEEK:
-                mTimeBar.stopSwipeScrub(true);
-                break;
-            default:
-                break;
-        }
-    }
-
-    /** Fullscreen: SWIPE_BRIGHTNESS / SWIPE_VOLUME for a swipe that began at {@code rawX}, if any. */
-    private int levelSwipeAt(float rawX) {
-        if (!PlayerGesturePrefs.isLevelSwipesOn(this) || isCastOverlayShown()) {
-            return PlayerContainerLayout.SWIPE_NONE;
-        }
-        int[] at = new int[2];
-        mContainer.getLocationOnScreen(at);
-        float width = Math.max(1, mContainer.getWidth());
-        float x = (rawX - at[0]) / width;
-        if (x < LEVEL_ZONE && mSwipeLevels.canSwipe(SwipeLevels.BRIGHTNESS)) {
-            return SWIPE_BRIGHTNESS;
-        }
-        if (x > 1f - LEVEL_ZONE && mSwipeLevels.canSwipe(SwipeLevels.VOLUME)) {
-            return SWIPE_VOLUME;
-        }
-        return PlayerContainerLayout.SWIPE_NONE;
-    }
-
-    private boolean isCastOverlayShown() {
-        return mCastOverlay != null && mCastOverlay.getVisibility() == View.VISIBLE;
-    }
-
-    /**
-     * Sideways: the seek bar's own drag, from anywhere on the video - the controls come up, step
-     * aside for the bar, and the time and chapter under the dot show in the pill, as when the bar
-     * is dragged. Not from the screen's side edges, where gesture navigation's Back begins.
-     */
-    private int beginSeekSwipe(float rawX) {
-        if (!PlayerGesturePrefs.isSeekSwipeOn(this) || mPlayer == null || mExoPlayerController == null
-                || mTimeBar == null || isCastOverlayShown() || mMorphAnimator != null || mMorphFraction != 0f
-                || mContainer.isInSideSystemGestureBand(mSwipeDownRawX)) {
-            return PlayerContainerLayout.SWIPE_NONE;
-        }
-        long duration = getDurationMs();
-        if (duration <= 0) {
-            return PlayerContainerLayout.SWIPE_NONE;
-        }
-        if (!mControlsVisible) {
-            showControlsInternal(true);
-        }
-        // The bar only follows playback while the controls are up: bring it to now first.
-        mTimeBar.setDuration(duration);
-        mTimeBar.setPosition(Math.max(mExoPlayerController.getPositionMs(), 0));
-        return mTimeBar.startSwipeScrub(rawX) ? SWIPE_SEEK : PlayerContainerLayout.SWIPE_NONE;
-    }
-
-    /**
-     * Up into fullscreen from the portrait page, or down out of it. Coming down moves the way
-     * YouTube 21.18's does (measured): the video shrinks a little and slides down with the finger,
-     * stopping at 30% of its height. Going up, YouTube shows nothing until the rotation; here the
-     * page slides up beneath the video as far, so the finger sees where it is going. Both stick and
-     * let go with the minimize drag's click at the same 72 dp (YouTube: ~70 dp up, ~150 dp down,
-     * no haptics); past it, letting go rotates - the fullscreen button's own toggle.
-     */
-    private int beginFullscreenSwipe(int swipe) {
-        if (mPlayer == null || mMorphAnimator != null || mMorphFraction != 0f) {
-            return PlayerContainerLayout.SWIPE_NONE;
-        }
-        if (mFullscreenSettle != null) {
-            mFullscreenSettle.cancel();
-            mFullscreenSettle = null;
-        }
-        mFullscreenSwipe = swipe;
-        hideControls();
-        fullscreenMagnet().start();
-        return swipe;
-    }
-
-    private MagneticDrag fullscreenMagnet() {
-        if (mFullscreenMagnet == null) {
-            mFullscreenMagnet = new MagneticDrag(mContainer, MINIMIZE_PULL, this::applyFullscreenPull);
-        }
-        return mFullscreenMagnet;
-    }
-
-    /** {@code px} along the finger's way (up to enter, down to leave); 0 = at rest. */
-    private void applyFullscreenPull(float px) {
-        if (mVideoArea == null || mFullscreenSwipe == 0) {
-            return;
-        }
-        float pulled = Math.min(Math.max(0f, px), mVideoArea.getHeight() * FULLSCREEN_PULL_MAX);
-        if (mFullscreenSwipe == SWIPE_ENTER_FULLSCREEN) {
-            // The page passes under the video box: the watch column draws that box last.
-            View page = findViewById(R.id.mobile_watch_area);
-            if (page != null) {
-                page.setTranslationY(-pulled);
-            }
-            return;
-        }
-        float shrink = Math.min(1f, pulled / (FULLSCREEN_PULL_SCALE_DP * getResources().getDisplayMetrics().density));
-        float scale = 1f - (1f - FULLSCREEN_PULL_SCALE) * shrink;
-        mVideoArea.setPivotX(mVideoArea.getWidth() / 2f);
-        mVideoArea.setPivotY(0f);
-        mVideoArea.setScaleX(scale);
-        mVideoArea.setScaleY(scale);
-        mVideoArea.setTranslationY(pulled);
-    }
-
-    /** {@code velocity}: px/s toward the swipe's goal (negative = flicked back). */
-    private void endFullscreenSwipe(float velocity) {
-        MagneticDrag magnet = fullscreenMagnet();
-        boolean detached = magnet.isDetached();
-        magnet.finish();
-        boolean go;
-        if (detached) {
-            go = velocity >= -1200f; // past the click it goes, unless flicked back
-        } else {
-            go = velocity > FULLSCREEN_FLICK_DP * getResources().getDisplayMetrics().density;
-            if (go) {
-                Haptics.threshold(mContainer, true);
-            }
-        }
-        if (!go) {
-            settleFullscreenPull();
-            return;
-        }
-        // The pull stays as it is through the rotation (its snapshot is the first frame), and the
-        // new orientation's layout puts the video back at rest (onFullscreenSwipeConfigured).
-        if (BuildConfig.DEBUG) {
-            NetPath.log("gesture fullscreen " + (mFullscreenSwipe == SWIPE_ENTER_FULLSCREEN ? "enter" : "exit")
-                    + " detached=" + detached);
-        }
-        boolean landscapeNow = isLandscape();
-        toggleFullscreen();
-        // The rotation's configuration change arrives a few frames later. If none comes (a window
-        // whose orientation requests are ignored - large screens on Android 16), rest here.
-        mContainer.postDelayed(() -> {
-            if (mFullscreenSwipe != 0 && isLandscape() == landscapeNow) {
-                settleFullscreenPull();
-            }
-        }, FULLSCREEN_ROTATION_WAIT_MS);
-    }
-
-    /** Back to rest, at the decelerating pace a released minimize drag returns with. */
-    private void settleFullscreenPull() {
-        if (mVideoArea == null) {
-            mFullscreenSwipe = 0;
-            return;
-        }
-        if (mFullscreenSettle != null) {
-            mFullscreenSettle.cancel();
-        }
-        float from = fullscreenMagnet().position();
-        ValueAnimator settle = ValueAnimator.ofFloat(from, 0f);
-        settle.setDuration(180);
-        settle.setInterpolator(new android.view.animation.DecelerateInterpolator());
-        settle.addUpdateListener(a -> applyFullscreenPull((float) a.getAnimatedValue()));
-        settle.addListener(new AnimatorListenerAdapter() {
-            private boolean mCancelled;
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-                mCancelled = true;
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                if (mFullscreenSettle == animation) {
-                    mFullscreenSettle = null;
-                }
-                if (!mCancelled) {
-                    resetFullscreenPull();
-                }
-            }
-        });
-        mFullscreenSettle = settle;
-        settle.start();
-    }
-
-    private void resetFullscreenPull() {
-        if (mFullscreenSettle != null) {
-            mFullscreenSettle.cancel();
-            mFullscreenSettle = null;
-        }
-        if (mFullscreenMagnet != null) {
-            mFullscreenMagnet.finish(); // a configuration change mid-drag: its catch-up spring stops too
-        }
-        if (mFullscreenSwipe != 0) {
-            View page = findViewById(R.id.mobile_watch_area);
-            if (page != null) {
-                page.setTranslationY(0f);
-            }
-            if (mVideoArea != null) {
-                mVideoArea.setScaleX(1f);
-                mVideoArea.setScaleY(1f);
-                mVideoArea.setTranslationY(0f);
-            }
-        }
-        mFullscreenSwipe = 0;
-    }
-
-    /**
-     * The orientation changed (or the player came back to the front): a fullscreen swipe's pull
-     * comes off, and the swiped brightness holds only while the player is fullscreen in front.
-     */
-    private void onFullscreenSwipeConfigured() {
-        resetFullscreenPull();
-        updateSwipeBrightness();
-    }
-
-    private void updateSwipeBrightness() {
-        if (mSwipeLevels != null) {
-            mSwipeLevels.setBrightnessActive(isLandscape() && !mIsInPip && !mPipEnterPending);
-        }
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Swipe-down-to-dismiss (SWIPE_MINIMIZE)
+    // Swipe-down-to-dismiss (PlayerSwipes.SWIPE_MINIMIZE)
     // ---------------------------------------------------------------------------------
 
     /**
@@ -5730,8 +3909,8 @@ public class MobilePlaybackActivity extends MobileActivity
     private float mMorphScaleY = 1f;
     private float mMorphTx;
     private float mMorphTy;
-    private float mMorphFraction;
-    private ValueAnimator mMorphAnimator;
+    float mMorphFraction;
+    ValueAnimator mMorphAnimator;
     /**
      * NEWTUBE(no-host-minimize): this drag has nothing of ours underneath - a cold share link
      * opened the player as the task root, so no Home/Search/Channel exists yet. Fading the backdrop
@@ -5762,7 +3941,7 @@ public class MobilePlaybackActivity extends MobileActivity
      * NEWTUBE(haptics): the video follows 75% of the finger until the click - lighter than the
      * notification's half (owner, on the Pixel: at half it trailed the finger).
      */
-    private static final float MINIMIZE_PULL = 0.75f;
+    static final float MINIMIZE_PULL = 0.75f;
     private static final long SETTLE_MIN_MS = 90;
     private static final long SETTLE_MAX_MS = 280;
     /**
@@ -6047,11 +4226,11 @@ public class MobilePlaybackActivity extends MobileActivity
         animator.start();
     }
 
-    private boolean canStartDismissDrag() {
+    boolean canStartDismissDrag() {
         return !mScrubbing && mPlayer != null && mMorphAnimator == null;
     }
 
-    private void onDismissDrag(float dy) {
+    void onDismissDrag(float dy) {
         if (!mMagnetDragging) {
             if (dy <= 0f) {
                 return;
@@ -6106,7 +4285,7 @@ public class MobilePlaybackActivity extends MobileActivity
         return Math.max(travel, Math.max(1, mContainer.getHeight()) * 0.33f);
     }
 
-    private void onDismissDragCancelled() {
+    void onDismissDragCancelled() {
         endMagnetDrag();
         settleMorph(0f, 0f, this::resetMorph);
     }
@@ -6159,7 +4338,7 @@ public class MobilePlaybackActivity extends MobileActivity
         updatePipActions();
     }
 
-    private void onDismissDragReleased(float dy, float yVelocity) {
+    void onDismissDragReleased(float dy, float yVelocity) {
         if (mMagnetDragging) {
             minimizeMagnet().move(dy); // where the finger lifted, which a last MOVE may not have said
         }
@@ -6374,7 +4553,7 @@ public class MobilePlaybackActivity extends MobileActivity
     public void showOverlay(boolean show) {
         if (show) {
             showControlsInternal(true);
-        } else if (!isHoldingSeekBar() && !isPlayerSheetShown()) {
+        } else if (!isHoldingSeekBar() && !mSheets.isPlayerSheetShown()) {
             // NEWTUBE(seek bar): the shared UI timer (PlayerUIController's auto-hide) fires on its
             // own clock; it used to pull the controls - and now the seek bar with its drag - out
             // from under a finger that was still dragging. NEWTUBE(sheet-landscape): nor behind
@@ -6473,136 +4652,27 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     // ---------------------------------------------------------------------------------
-    // PlayerUI - Suggestions (related / up-next list in the portrait watch page).
-    //
-    // The SuggestionsController feeds this. On each new video it calls clearSuggestions() then
-    // updateSuggestions(group) once per row (chapters/queue/related). We flatten all non-chapter
-    // rows into a single related list keyed by group id (LinkedHashMap preserves delivery order),
-    // so continuations (ACTION_APPEND, same id) append to that row. isSuggestionsShown() returns
-    // false so the controller always (re)populates suggestions for the current video (the mobile
-    // watch page rebuilds them per video rather than preserving a TV-style focused row).
+    // PlayerUI - Suggestions (related / up-next list in the portrait watch page): WatchSuggestions.
     // ---------------------------------------------------------------------------------
 
     @Override
     public void updateSuggestions(VideoGroup group) {
-        if (group == null || group.isEmpty()) {
-            return;
-        }
-
-        // Chapter rows aren't related videos: route them to the YouTube-style "Chapters" entry
-        // (titled list + tap-to-seek) instead of the Up-next list.
-        if (group.isChapters()) {
-            runOnUiThread(() -> setChapters(group.getVideos()));
-            return;
-        }
-
-        runOnUiThread(() -> {
-            int id = group.getId();
-            List<Video> incoming = group.getVideos();
-
-            switch (group.getAction()) {
-                case VideoGroup.ACTION_REPLACE:
-                    mSuggestionVideos.put(id, new ArrayList<>(incoming));
-                    mSuggestionGroups.put(id, group);
-                    break;
-                case VideoGroup.ACTION_REMOVE:
-                case VideoGroup.ACTION_REMOVE_AUTHOR: {
-                    List<Video> existing = mSuggestionVideos.get(id);
-                    if (existing != null) {
-                        existing.removeAll(incoming);
-                    }
-                    break;
-                }
-                case VideoGroup.ACTION_SYNC: {
-                    List<Video> existing = mSuggestionVideos.get(id);
-                    if (existing == null) {
-                        mSuggestionVideos.put(id, new ArrayList<>(incoming));
-                        mSuggestionGroups.put(id, group);
-                    } else {
-                        for (Video v : incoming) {
-                            int idx = existing.indexOf(v);
-                            if (idx >= 0) {
-                                existing.set(idx, v);
-                            }
-                        }
-                    }
-                    // #129: a sync carries objects changed in place (DeArrow): the identity diff
-                    // of the rebuild below cannot see that, so repaint their bound rows here.
-                    if (mRelatedAdapter != null) {
-                        mRelatedAdapter.refreshItems(incoming);
-                    }
-                    if (mQueueAdapter != null) {
-                        mQueueAdapter.refreshItems(incoming);
-                    }
-                    break;
-                }
-                case VideoGroup.ACTION_APPEND:
-                default: {
-                    List<Video> existing = mSuggestionVideos.get(id);
-                    if (existing == null) {
-                        mSuggestionVideos.put(id, new ArrayList<>(incoming));
-                    } else {
-                        for (Video v : incoming) {
-                            if (!existing.contains(v)) {
-                                existing.add(v);
-                            }
-                        }
-                    }
-                    mSuggestionGroups.put(id, group);
-                    break;
-                }
-            }
-
-            rebuildRelatedList();
-        });
+        mWatchSuggestions.updateSuggestions(group);
     }
 
     @Override
     public void removeSuggestions(VideoGroup group) {
-        if (group == null) {
-            return;
-        }
-
-        runOnUiThread(() -> {
-            mSuggestionVideos.remove(group.getId());
-            mSuggestionGroups.remove(group.getId());
-            rebuildRelatedList();
-        });
+        mWatchSuggestions.removeSuggestions(group);
     }
 
     @Override
     public int getSuggestionsIndex(VideoGroup group) {
-        if (group == null) {
-            return -1;
-        }
-
-        int id = group.getId();
-        int i = 0;
-        for (Integer key : mSuggestionVideos.keySet()) {
-            if (key != null && key == id) {
-                return i;
-            }
-            i++;
-        }
-        return -1;
+        return mWatchSuggestions.getSuggestionsIndex(group);
     }
 
     @Override
     public VideoGroup getSuggestionsByIndex(int index) {
-        // Callers null-check this (see SuggestionsController.focusCurrentChapter).
-        if (mRelatedVideos.isEmpty() || index < 0) {
-            return null;
-        }
-
-        int i = 0;
-        for (Integer key : mSuggestionVideos.keySet()) {
-            if (i == index) {
-                List<Video> vids = mSuggestionVideos.get(key);
-                return (vids == null || vids.isEmpty()) ? null : VideoGroup.from(vids);
-            }
-            i++;
-        }
-        return null;
+        return mWatchSuggestions.getSuggestionsByIndex(index);
     }
 
     @Override
@@ -6622,114 +4692,13 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public boolean isSuggestionsEmpty() {
-        // Queue rows are suggestions too - they're just rendered in their own card. Reporting
-        // "empty" while a playlist is on screen would invite the controller to refetch them.
-        return mRelatedVideos.isEmpty() && mQueueVideos.isEmpty();
+        return mWatchSuggestions.isSuggestionsEmpty();
     }
 
     @Override
     public void clearSuggestions() {
-        runOnUiThread(() -> {
-            mRelatedRenderGate.cancelPending();
-            mSuggestionVideos.clear();
-            mSuggestionGroups.clear();
-            mRelatedVideos.clear();
-            mQueueVideos.clear();
-            mLastPagedVideo = null;
-            mRelatedWindow = RELATED_WINDOW_INITIAL; // new video: back to one screenful of thumbnails
-            setChapters(null);
-            if (mRelatedAdapter != null) {
-                mRelatedAdapter.submitList(new ArrayList<>());
-            }
-            // Hide the queue card until the new video's rows say it's still in one. mQueueExpanded
-            // is deliberately NOT reset: staying open across an in-queue advance is the point.
-            if (mQueueCard != null) {
-                mQueueCard.setVisibility(View.GONE);
-            }
-            if (mQueueAdapter != null) {
-                mQueueAdapter.submitList(new ArrayList<>());
-            }
-            if (mWatchRelatedLabel != null) {
-                // NEWTUBE(watch-jump): held over the skeleton instead of inserted above it later.
-                mWatchRelatedLabel.setText(R.string.mobile_watch_related);
-                mWatchRelatedLabel.setVisibility(View.VISIBLE);
-            }
-            // A new video is loading: the video itself starts first (by design), so show the
-            // "up next" skeleton until the related feed lands.
-            showRelatedSkeleton();
-        });
+        mWatchSuggestions.clearSuggestions();
     }
-
-    /**
-     * LOADING SKELETON: under "Up next" while the related feed loads.
-     * The video deliberately starts before the page content (all fetches are parallelized), so the
-     * skeleton communicates "this part is on its way" instead of leaving dead space. Hidden the
-     * moment real rows land ({@link #rebuildRelatedList}) or after a safety timeout (no related).
-     */
-    private static final long SKELETON_TIMEOUT_MS = 10_000;
-    private final Runnable mHideSkeletonTimeout = this::onRelatedSkeletonTimeout;
-
-    /**
-     * The related feed never came. Collapse what was held for it; and with no network (typically a
-     * download played offline) say so once instead of an empty "Up next" and "–" like counts that
-     * look like a broken page (NEWTUBE(watch-offline)).
-     */
-    private void onRelatedSkeletonTimeout() {
-        hideRelatedSkeleton();
-        if (!mRelatedVideos.isEmpty()) {
-            return;
-        }
-        boolean offline = !com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(this);
-        if (mWatchRelatedLabel != null) {
-            if (offline) {
-                mWatchRelatedLabel.setText(R.string.mobile_watch_offline);
-                mWatchRelatedLabel.setVisibility(View.VISIBLE);
-            } else {
-                mWatchRelatedLabel.setVisibility(View.GONE);
-            }
-        }
-        // Nothing came for this page at all: drop what was held for it (online too - a failed
-        // /next leaves no comments key either; a late metadata bind re-shows the row).
-        if (mCommentsKey == null && mWatchCommentsEntry != null) {
-            mWatchCommentsEntry.setVisibility(View.GONE);
-        }
-        if (offline) {
-            if (isCountUnset(mWatchLikeCount)) {
-                mWatchLikeCount.setVisibility(View.GONE);
-            }
-            if (isCountUnset(mWatchDislikeCount)) {
-                mWatchDislikeCount.setVisibility(View.GONE);
-            }
-        }
-    }
-
-    private void showRelatedSkeleton() {
-        if (mRelatedSkeleton == null) {
-            return;
-        }
-        mRelatedSkeleton.show();
-        Utils.removeCallbacks(mHideSkeletonTimeout);
-        Utils.postDelayed(mHideSkeletonTimeout, SKELETON_TIMEOUT_MS);
-    }
-
-    private void hideRelatedSkeleton() {
-        Utils.removeCallbacks(mHideSkeletonTimeout);
-        if (mRelatedSkeleton != null) {
-            mRelatedSkeleton.reveal();
-        }
-    }
-
-    private void showActionsSkeleton() {
-        Utils.removeCallbacks(mRevealActions);
-        if (!com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure.hasValidatedNetwork(this)) {
-            mActionsSkeleton.reveal(); // a download played offline: no details will come
-            return;
-        }
-        mActionsSkeleton.show();
-        Utils.postDelayed(mRevealActions, WATCH_METADATA_TIMEOUT_MS);
-    }
-
-    private final Runnable mRevealActions = () -> mActionsSkeleton.reveal();
 
     @Override
     public void showSuggestions(boolean show) {
@@ -6748,53 +4717,17 @@ public class MobilePlaybackActivity extends MobileActivity
 
     @Override
     public int getButtonState(int buttonId) {
-        if (buttonId == R.id.action_thumbs_up
-                || buttonId == R.id.action_thumbs_down
-                || buttonId == R.id.action_subscribe
-                || buttonId == R.id.action_chat
-                // Overflow-menu toggles: track state so the reused controllers can flip them and
-                // the menu can reflect On/Off. setButtonState() already stores every id it receives.
-                || buttonId == R.id.action_repeat
-                || buttonId == R.id.action_video_stats
-                || buttonId == R.id.action_playlist_add
-                || buttonId == R.id.action_rotate
-                || buttonId == R.id.action_sound_off
-                // CC toggle state: kept in sync by the controller (onMetadata ->
-                // setSubtitleButtonState) and by applyCaptionFormat(); rendered as the overlay
-                // CC button's tint.
-                || buttonId == R.id.lb_control_closed_captioning) {
-            return mButtonStates.get(buttonId, BUTTON_OFF);
-        }
-        return BUTTON_DISABLED;
+        return mWatchActions.getButtonState(buttonId);
     }
 
     @Override
     public void setButtonState(int buttonId, int buttonState) {
-        mButtonStates.put(buttonId, buttonState);
-        runOnUiThread(() -> updateButtonVisual(buttonId, buttonState));
+        mWatchActions.setButtonState(buttonId, buttonState);
     }
 
     @Override
     public void setChannelIcon(String iconUrl) {
-        runOnUiThread(() -> {
-            mWatchChannelIcon = iconUrl;
-            if (mWatchAvatar == null) {
-                return;
-            }
-            if (TextUtils.isEmpty(iconUrl)) {
-                mWatchAvatar.setImageResource(R.drawable.ic_watch_channel_placeholder);
-            } else {
-                Glide.with(this)
-                        .load(iconUrl)
-                        .circleCrop()
-                        .placeholder(R.drawable.ic_watch_channel_placeholder)
-                        .error(R.drawable.ic_watch_channel_placeholder)
-                        // NEWTUBE(motion): cross-fade from the placeholder (network loads only).
-                        .transition(com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
-                                .withCrossFade((int) Motion.FADE_IN_MS))
-                        .into(mWatchAvatar);
-            }
-        });
+        mWatchHeader.setChannelIcon(iconUrl);
     }
 
     @Override
@@ -6916,176 +4849,9 @@ public class MobilePlaybackActivity extends MobileActivity
         });
     }
 
-    // ---------------------------------------------------------------------------------
-    // Chapters (NEWTUBE(chapters), issue #13). Data = the isChapters() suggestions group. UI, as in
-    // YouTube: a mark on the time bar at every chapter start, the playing chapter's title above the
-    // bar (tap = the Chapters list, ChaptersSheet), and while dragging the bar the title of the
-    // chapter under the finger in its place.
-    // ---------------------------------------------------------------------------------
-
-    /**
-     * A chapter jump never lands before the chapter's start (the player-wide default may land 5 s
-     * early, which would play the end of the previous chapter and name it above the bar): the
-     * start itself, or a keyframe at most 2 s into the chapter when there is one.
-     */
-    private static final SeekParameters CHAPTER_SEEK_PARAMETERS =
-            new SeekParameters(/* toleranceBeforeUs= */ 0, /* toleranceAfterUs= */ 2_000_000);
-
     /** Store the current video's chapters (null/empty clears them). */
-    private void setChapters(List<Video> chapters) {
-        if (mChaptersSheet != null && !sameChapters(mChapterVideos, chapters)) {
-            mChaptersSheet.dismiss();
-            mChaptersSheet = null;
-        }
-
-        mChapterVideos.clear();
-
-        if (chapters != null && !chapters.isEmpty()) {
-            mChapterVideos.addAll(chapters);
-        }
-
-        updateChapterMarks();
-        mChapterButtonIndex = -1;
-        updateChapterButton(mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0);
-    }
-
-    /** Same starts and titles: a re-delivered document of the same video, not a new chapter list. */
-    private static boolean sameChapters(List<Video> current, @Nullable List<Video> incoming) {
-        int size = incoming != null ? incoming.size() : 0;
-        if (current.size() != size) {
-            return false;
-        }
-        for (int i = 0; i < size; i++) {
-            Video a = current.get(i);
-            Video b = incoming.get(i);
-            if (a.startTimeMs != b.startTimeMs || !TextUtils.equals(a.title, b.title)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * The chapter line sits right above the seek row, and on a narrow portrait player (a 360 dp wide
-     * phone's 16:9 box is ~202 dp tall) it reaches up into the previous / play buttons: a long title
-     * would slide under them and take their taps. Its width is capped to end short of any transport
-     * button whose height it shares (layout positions, so the controls' fade-in motion can't move it).
-     */
-    private void fitChapterButton() {
-        if (mChapterButton == null || !(mChapterButton.getParent() instanceof View)) {
-            return;
-        }
-
-        View line = (View) mChapterButton.getParent();
-        int lineBottom = offsetInControls(line, false) + line.getHeight();
-        int lineTop = lineBottom - Math.max(mChapterButton.getMinHeight(), mChapterButton.getHeight());
-        int buttonLeft = offsetInControls(line, true)
-                + ((ViewGroup.MarginLayoutParams) mChapterButton.getLayoutParams()).getMarginStart();
-
-        int maxWidth = Integer.MAX_VALUE;
-        for (View control : new View[] {mPrevButton, mPlayPauseButton, mNextButton}) {
-            if (control == null || control.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-            // Grazing the touch box around the previous / next circles is fine
-            // (bg_mobile_player_skip); the center circle is its whole box.
-            int inset = control == mPlayPauseButton ? 0 : dp(4);
-            int controlBottom = offsetInControls(control, false) + control.getHeight() - inset;
-            int controlLeft = offsetInControls(control, true) + inset;
-            if (controlBottom > lineTop && controlLeft > buttonLeft) {
-                maxWidth = Math.min(maxWidth, Math.max(dp(64), controlLeft - buttonLeft - dp(8)));
-            }
-        }
-
-        if (mChapterButton.getMaxWidth() != maxWidth) {
-            mChapterButton.setMaxWidth(maxWidth);
-        }
-    }
-
-    /** {@code view}'s left (or top) edge relative to mControlsRoot, from layout positions only. */
-    private int offsetInControls(View view, boolean horizontal) {
-        int offset = 0;
-        View current = view;
-        while (current != null && current != mControlsRoot) {
-            offset += horizontal ? current.getLeft() : current.getTop();
-            current = current.getParent() instanceof View ? (View) current.getParent() : null;
-        }
-        return offset;
-    }
-
-    /** The seek bar's chapter gaps: one per chapter start after the first. */
-    private void updateChapterMarks() {
-        if (mTimeBar == null) {
-            return;
-        }
-
-        long[] starts = new long[mChapterVideos.size()];
-        for (int i = 0; i < starts.length; i++) {
-            starts[i] = mChapterVideos.get(i).startTimeMs;
-        }
-        mTimeBar.setChapterStarts(starts);
-    }
-
-    /** The chapter playing at {@code positionMs}: an index into mChapterVideos, -1 if none. */
-    private int chapterIndexAt(long positionMs) {
-        int index = -1;
-        for (int i = 0; i < mChapterVideos.size(); i++) {
-            if (mChapterVideos.get(i).startTimeMs <= positionMs) {
-                index = i;
-            } else {
-                break;
-            }
-        }
-        return index;
-    }
-
-    /**
-     * The playing chapter's title after the time ("· Title >"); hidden without chapters. While the
-     * bar is dragged the whole row is faded aside, so it keeps what it showed.
-     */
-    private void updateChapterButton(long positionMs) {
-        if (mChapterButton == null) {
-            return;
-        }
-
-        int index = chapterIndexAt(positionMs);
-        if (index >= 0 && TextUtils.isEmpty(mChapterVideos.get(index).title)) {
-            index = -1;
-        }
-
-        if (index < 0) {
-            mChapterButtonIndex = -1;
-            mChapterButton.setVisibility(View.GONE);
-            return;
-        }
-
-        if (index != mChapterButtonIndex) {
-            boolean changed = mChapterButtonIndex >= 0 && mChapterButton.getVisibility() == View.VISIBLE;
-            mChapterButtonIndex = index;
-            String title = mChapterVideos.get(index).title;
-            CharSequence text = getString(R.string.mobile_player_chapter_title, title);
-            mChapterButton.setContentDescription(getString(R.string.mobile_player_chapter_button, title));
-            if (changed && mControlsVisible && !mScrubbing) {
-                // Playback moved into the next chapter under the reader's eyes: a quick fade-through.
-                crossfadeText(mChapterButton, text);
-            } else {
-                mChapterButton.animate().cancel(); // a pending fade-through would put its text back
-                mChapterButton.setAlpha(1f);
-                mChapterButton.setText(text);
-            }
-        }
-        mChapterButton.setVisibility(View.VISIBLE);
-    }
-
-    /** Fade {@code view} out, swap its text, fade it back in (Motion's fade-through timing). */
-    private static void crossfadeText(TextView view, CharSequence text) {
-        view.animate().cancel();
-        view.animate().alpha(0f).setDuration(Motion.FADE_OUT_MS).setInterpolator(Motion.STANDARD_ACCELERATE)
-                .withEndAction(() -> {
-                    view.setText(text);
-                    view.animate().alpha(1f).setDuration(Motion.FADE_IN_MS)
-                            .setInterpolator(Motion.STANDARD_DECELERATE).start();
-                }).start();
+    void setChapters(List<Video> chapters) {
+        mChapters.setChapters(chapters);
     }
 
     /** While scrubbing: the pill above the bar - the time under the finger, then its chapter. */
@@ -7094,8 +4860,7 @@ public class MobilePlaybackActivity extends MobileActivity
             return;
         }
 
-        int index = chapterIndexAt(positionMs);
-        CharSequence title = index >= 0 ? mChapterVideos.get(index).title : null;
+        CharSequence title = mChapters.titleAt(positionMs);
         String time = formatTime(positionMs);
         setTextIfChanged(mScrubChapterView, TextUtils.isEmpty(title) ? time : time + "   " + title);
     }
@@ -7116,16 +4881,8 @@ public class MobilePlaybackActivity extends MobileActivity
                 view.animate().alpha(alpha).setDuration(duration).setInterpolator(Motion.STANDARD).start();
             }
         }
-        if (mChapterButton != null) {
-            mChapterButton.setClickable(!scrubbing && mControlsVisible);
-        }
+        mChapters.setButtonClickable(!scrubbing && mControlsVisible);
         fadePill(mScrubChapterView, scrubbing);
-    }
-
-    /** Only allow chapter sheet opens while controls are visibly settled and not hidden for scrub. */
-    static boolean canOpenChaptersOnTap(boolean controlsVisible, boolean scrubChromeHidden,
-            boolean scrubbing, float controlsAlpha) {
-        return controlsVisible && !scrubChromeHidden && !scrubbing && controlsAlpha >= 0.9f;
     }
 
     /** The pill over the top of the video ({@code null} hides it). */
@@ -7182,14 +4939,14 @@ public class MobilePlaybackActivity extends MobileActivity
      * while the finger stayed down would have played it at 2x, over its own restored speed), PiP,
      * casting. The finger lifting later finds nothing to end.
      */
-    private void cancelHoldSpeed() {
+    void cancelHoldSpeed() {
         if (mExoPlayerController != null && mExoPlayerController.isHoldSpeedOn()) {
             endHoldSpeed();
         }
     }
 
     /** A pill appears with a short fade and scale-up from 90%, and leaves with a shorter fade. */
-    private static void fadePill(@Nullable View pill, boolean show) {
+    static void fadePill(@Nullable View pill, boolean show) {
         if (pill == null) {
             return;
         }
@@ -7210,7 +4967,7 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /** The height a sheet may take to stop at the bottom of the video in portrait; 0 = no cap. */
-    private int sheetHeightUnderVideo() {
+    int sheetHeightUnderVideo() {
         if (isLandscape() || mVideoArea == null) {
             return 0;
         }
@@ -7221,34 +4978,11 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     /**
-     * The Chapters list over the player. In portrait it stops at the bottom of the video, like the
-     * comments panel, so the chapter being picked stays in view; fullscreen gets the usual sheet.
-     */
-    private void showChaptersSheet() {
-        if (mChapterVideos.isEmpty()) {
-            return;
-        }
-        cancelAutoHide();
-
-        releaseImageRequests("chapters-sheet"); // like the chat sheet: its frames are what's on screen now
-        long positionMs = mExoPlayerController != null ? mExoPlayerController.getPositionMs() : 0;
-        BottomSheetDialog dialog = ChaptersSheet.create(this, mChapterVideos, chapterIndexAt(positionMs),
-                sheetHeightUnderVideo(), chapter -> seekFromList(chapter.startTimeMs, CHAPTER_SEEK_PARAMETERS));
-        dialog.setOnDismissListener(d -> {
-            if (mChaptersSheet == d) {
-                mChaptersSheet = null;
-            }
-        });
-        mChaptersSheet = dialog;
-        showPlayerSheet(dialog);
-    }
-
-    /**
      * A jump picked from a list (a chapter, a comment's timestamp): on the TV while casting, else
      * here - with {@code parameters} for this one seek when given - then the controls come up for
      * their usual while to show where it landed.
      */
-    private void seekFromList(long positionMs, @Nullable SeekParameters parameters) {
+    void seekFromList(long positionMs, @Nullable SeekParameters parameters) {
         if (mCastSessionManager != null && mCastSessionManager.isConnected()) {
             mCastSessionManager.seekTo(positionMs);
         } else if (mExoPlayerController != null) {
@@ -7261,7 +4995,7 @@ public class MobilePlaybackActivity extends MobileActivity
             if (previous != null) {
                 mPlayer.setSeekParameters(previous);
             }
-            updateChapterButton(positionMs);
+            mChapters.updateChapterButton(positionMs);
         }
         if (mControlsRoot != null && !mIsInPip) {
             showControlsInternal(true);
@@ -7270,459 +5004,24 @@ public class MobilePlaybackActivity extends MobileActivity
     }
 
     // ---------------------------------------------------------------------------------
-    // Simple Quality and Audio track sheets (the gear sheet's everyday pickers)
+    // The option sheets live in classes of their own (PlayerSheets, QualityAndAudioSheets,
+    // CaptionsControl, SpeedSheet); these are the doors the cast panel's sheets use.
     // ---------------------------------------------------------------------------------
 
-    /** Distinct resolution rung of the current video: "1080p" / "1080p60" style. */
-    private static String qualityLabel(FormatItem item) {
-        return qualityLabel(item.getWidth(), item.getHeight(), item.getFrameRate());
+    void addQualityRow(LinearLayout parent, CharSequence label, boolean selected, Runnable onClick) {
+        mSheets.addQualityRow(parent, label, selected, onClick);
     }
 
-    /**
-     * YouTube's name for the rung: its class, not its height (a vertical video's 1080x1920 is
-     * "1080p" and its 608x1080 is "480p", see VideoRung). A frame rate the stream does not state
-     * ({@code Format.NO_VALUE}) reads as a plain rung.
-     */
-    private static String qualityLabel(int width, int height, float frameRate) {
-        boolean highFps = frameRate > 40;
-        return com.newtube.mobile.player.VideoRung.classHeight(width, height) + "p" + (highFps ? "60" : "");
+    static boolean isCaptionTrack(FormatItem item) {
+        return CaptionsControl.isCaptionTrack(item);
     }
 
-    /**
-     * "Auto" = a ceiling preset, not a concrete stream format. The DEFAULT format constants ship
-     * with the isPreset flag unset but a null format id - the selector's own "preset by id
-     * presence" rule (VideoTrack.inBounds) - so both must count, or a fresh install never shows
-     * Auto as active and explicit rungs persist instead of being per-session.
-     */
-    private static boolean isAutoFormat(FormatItem item) {
-        if (item == null || item.isPreset()) {
-            return true;
-        }
-
-        com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.track.MediaTrack track = item.getTrack();
-        return track == null || track.format == null || track.format.id == null;
+    static String captionLabel(FormatItem item) {
+        return CaptionsControl.captionLabel(item);
     }
 
-    private void showQualitySheet() {
-        List<FormatItem> videoFormats = getVideoFormats();
-        if (videoFormats == null) {
-            videoFormats = new ArrayList<>();
-        }
-
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_quality, null);
-        dialog.setContentView(content);
-
-        LinearLayout qualityList = content.findViewById(R.id.quality_sheet_quality_list);
-
-        // ---- Quality: Auto + one row per distinct resolution rung (best track of each rung). ----
-        // The ACTIVE choice is the per-session override when one is set (explicit rung picked
-        // while the persisted default stays Auto), else the persisted format - otherwise the
-        // sheet would keep check-marking Auto right after the user picked a rung.
-        PlayerData playerData = PlayerData.instance(this);
-        FormatItem tempOverride = playerData.getTempVideoFormat();
-        FormatItem persisted = tempOverride != null ? tempOverride : playerData.getFormat(FormatItem.TYPE_VIDEO);
-        boolean autoActive = isAutoFormat(persisted);
-
-        // Rung -> representative track. Formats arrive quality-descending; the first of each rung
-        // is its best variant. An explicitly selected non-preset track marks its rung instead.
-        java.util.LinkedHashMap<String, FormatItem> rungs = new java.util.LinkedHashMap<>();
-        String selectedRung = null;
-        for (FormatItem item : videoFormats) {
-            if (item.getHeight() <= 0) {
-                continue;
-            }
-            String label = qualityLabel(item);
-            if (!rungs.containsKey(label)) {
-                rungs.put(label, item);
-            }
-            if (!autoActive && item.isSelected()) {
-                selectedRung = label;
-            }
-        }
-
-        addQualityRow(qualityList, getString(R.string.mobile_quality_auto), autoActive, () -> {
-            // Back to the smart default: ABR under the mobile 1080p ceiling. The session override
-            // must also go - VideoStateController restores tempVideoFormat FIRST on every new
-            // video, so a stale explicit rung would silently out-vote Auto from the next video on.
-            playerData.setTempVideoFormat(null);
-            FormatItem auto = playerData.getDefaultVideoFormat();
-            setFormat(auto);
-            playerData.setFormat(auto);
-            dialog.dismiss();
-        });
-        for (java.util.Map.Entry<String, FormatItem> rung : rungs.entrySet()) {
-            FormatItem item = rung.getValue();
-            addQualityRow(qualityList, rung.getKey(), rung.getKey().equals(selectedRung), () -> {
-                // Mirrors HQDialogController.selectFormatOption: while the preset (Auto) is the
-                // persisted default, an explicit rung is a per-session override, like YouTube.
-                setFormat(item);
-                if (isAutoFormat(playerData.getFormat(FormatItem.TYPE_VIDEO))) {
-                    playerData.setTempVideoFormat(item);
-                } else {
-                    playerData.setFormat(item);
-                }
-                dialog.dismiss();
-            });
-        }
-
-        showPlayerSheet(dialog);
-    }
-
-    /** The current video's audio language variants, one per row ({@link AudioTrackChoices}). */
-    private List<AudioTrackChoices.Choice> audioTrackChoices() {
-        List<FormatItem> audioFormats = mExoPlayerController != null ? getAudioFormats() : null;
-        return AudioTrackChoices.from(audioFormats, this::audioTrackLabel,
-                getResources().getConfiguration().getLocales().get(0));
-    }
-
-    /** "English (original)"; an untagged track (no language at all) reads "Default". */
-    private String audioTrackLabel(@Nullable String language) {
-        return TextUtils.isEmpty(language)
-                ? getString(R.string.mobile_audio_default) : AudioTrackLabel.format(this, language);
-    }
-
-    /**
-     * The Audio track picker (gear sheet -> Audio track), same anatomy as the Quality sheet: one
-     * row per language, the check on the one playing. A pick applies at once to THIS video only
-     * (PlayerData.setVideoAudioFormat, kept across its reloads, never persisted): the next video
-     * starts on its original track again (Media3TrackAdapter.applyOriginalAudioDefault), like
-     * YouTube. Issues #52/#53: a stored pick used to drag every later dubbed video onto it.
-     */
-    private void showAudioTrackSheet() {
-        List<AudioTrackChoices.Choice> choices = audioTrackChoices();
-        if (choices.size() < 2) {
-            return; // the video changed under the gear sheet
-        }
-
-        cancelAutoHide();
-
-        BottomSheetDialog dialog = new BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_quality, null);
-        dialog.setContentView(content);
-        ((TextView) content.findViewById(R.id.quality_sheet_quality_title))
-                .setText(R.string.mobile_player_audio_track);
-        LinearLayout list = content.findViewById(R.id.quality_sheet_quality_list);
-
-        PlayerData playerData = PlayerData.instance(this);
-        Video openedFor = getVideo();
-        String openedForId = openedFor != null ? openedFor.videoId : null;
-        for (AudioTrackChoices.Choice choice : choices) {
-            addQualityRow(list, choice.label, choice.selected, () -> {
-                dialog.dismiss();
-                Video now = getVideo();
-                if (!TextUtils.equals(openedForId, now != null ? now.videoId : null)) {
-                    return; // autoplay moved on under the open sheet: these rows are another video's
-                }
-                setFormat(choice.item);
-                // Issues #52/#53: this video only. Never PlayerData.setFormat - a stored pick used
-                // to carry the language to every later video. Reloads of this video keep it.
-                playerData.setVideoAudioFormat(openedForId, choice.item);
-                // An explicit pick outranks the error fixer's per-video audio fallback, which
-                // restoreAudioFormat would otherwise re-apply on a reload of this video.
-                playerData.setTempAudioFormat(null);
-                com.google.android.material.snackbar.Snackbar.make(
-                                findViewById(android.R.id.content),
-                                getString(R.string.mobile_audio_track_toast, choice.label),
-                                com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
-                        .show();
-            });
-        }
-
-        showPlayerSheet(dialog);
-    }
-
-    private void addQualityRow(LinearLayout parent, CharSequence label, boolean selected, Runnable onClick) {
-        View row = getLayoutInflater().inflate(R.layout.item_mobile_quality_row, parent, false);
-        TextView labelView = row.findViewById(R.id.quality_row_label);
-        labelView.setText(label);
-        if (selected) {
-            // YouTube-style: the leading check alone marks the active choice (no bold).
-            row.findViewById(R.id.quality_row_check).setVisibility(View.VISIBLE);
-        }
-        row.setOnClickListener(v -> {
-            if (mSheetHandingOff == null) { // a footer row is opening the next level
-                onClick.run();
-            }
-        });
-        parent.addView(row);
-    }
-
-    private static String capitalize(String text) {
-        return TextUtils.isEmpty(text) ? text
-                : Character.toUpperCase(text.charAt(0)) + text.substring(1);
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Captions, native YouTube-style UX. The overlay CC button toggles (last track <-> off);
-    // the captions sheet below (long-press CC, or gear -> Subtitles) is the track picker,
-    // replacing the TV AppDialog radio list.
-    // ---------------------------------------------------------------------------------
-
-    /** A real caption track, as opposed to the fake default/"disabled" entry. */
-    private static boolean isCaptionTrack(FormatItem item) {
-        return item != null && !item.isDefault() && item.getLanguage() != null;
-    }
-
-    /**
-     * Row label for a caption track. Subtitle FormatItems carry the MPD's human-readable name in
-     * the language slot ("English", "English (auto-generated)*"); autogenerated/auto-translated
-     * variants end with the TRANSLATE_MARKER, which the picker shouldn't show.
-     */
-    private static String captionLabel(FormatItem item) {
-        String label = item.getLanguage() != null ? item.getLanguage()
-                : item.getTitle() != null ? item.getTitle().toString() : "";
-        if (SubtitleTrack.isAuto(label)) {
-            label = label.substring(0, label.length() - 1);
-        }
-        // The MPD's localized track names arrive lowercase in some languages ("inglés").
-        return capitalize(label);
-    }
-
-    /** Mirrors PlayerUIController.isSubtitleSelected: a real track is actually selected. */
-    private boolean areCaptionsOn() {
-        List<FormatItem> formats = getSubtitleFormats();
-        if (formats == null) {
-            return false;
-        }
-        for (FormatItem item : formats) {
-            if (item.isSelected() && isCaptionTrack(item)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * CC button tap: toggle like the official app - captions off, or the last-used track back on.
-     * Falls through to the picker when there's no usable history yet (first use, or the remembered
-     * languages don't exist on this video) and when the video has no tracks at all (the sheet
-     * shows its empty state).
-     */
-    private void toggleCaptions() {
-        cancelAutoHide();
-
-        if (areCaptionsOn()) {
-            applyCaptionFormat(FormatItem.SUBTITLE_NONE);
-            armAutoHide();
-            return;
-        }
-
-        FormatItem match = null;
-        List<FormatItem> formats = getSubtitleFormats();
-        if (formats != null) {
-            for (FormatItem last : PlayerData.instance(this).getLastSubtitleFormats()) {
-                int index = formats.indexOf(last);
-                if (index != -1) {
-                    // Apply THIS video's own track instance, not the persisted twin: the stored
-                    // item's format id can be stale across videos/sessions, in which case the
-                    // selector override finds no track and the selection silently stays put.
-                    match = formats.get(index);
-                    break;
-                }
-            }
-        }
-
-        if (match != null) {
-            applyCaptionFormat(match);
-            armAutoHide();
-        } else {
-            showCaptionsSheet();
-        }
-    }
-
-    /**
-     * Select a caption track (or {@link FormatItem#SUBTITLE_NONE}): the same persistence steps as
-     * the TV picker's callback (PlayerUIController.onSubtitleLongClicked) - engine, PlayerData
-     * (which also feeds the last-used toggle list), per-channel memory - plus the CC button state
-     * and the official app's confirmation snackbar ("Subtitles on (English)" / "Subtitles off").
-     */
-    private void applyCaptionFormat(FormatItem format) {
-        boolean on = isCaptionTrack(format);
-
-        setFormat(format);
-        PlayerData playerData = PlayerData.instance(this);
-        playerData.setFormat(format);
-
-        if (playerData.isSubtitlesPerChannelEnabled()) {
-            Video video = getVideo();
-            String channelId = video != null ? video.channelId : null;
-            if (on) {
-                playerData.enableSubtitlesPerChannel(channelId);
-            } else {
-                playerData.disableSubtitlesPerChannel(channelId);
-            }
-        }
-
-        setButtonState(R.id.lb_control_closed_captioning, on ? BUTTON_ON : BUTTON_OFF);
-
-        com.google.android.material.snackbar.Snackbar.make(
-                        findViewById(android.R.id.content),
-                        on ? getString(R.string.mobile_captions_on_toast, captionLabel(format))
-                                : getString(R.string.mobile_captions_off_toast),
-                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
-                .show();
-    }
-
-    /** Last-used tracks bubble to the top, like the TV picker (PlayerUIController.reorderSubtitles). */
-    private void moveLastUsedCaptionsFirst(List<FormatItem> tracks) {
-        List<FormatItem> top = new ArrayList<>();
-        for (FormatItem last : PlayerData.instance(this).getLastSubtitleFormats()) {
-            if (last == null || last.getLanguage() == null) {
-                continue;
-            }
-            int index = tracks.indexOf(last);
-            if (index != -1) {
-                top.add(tracks.remove(index));
-            }
-        }
-        tracks.addAll(0, top);
-    }
-
-    private void showCaptionsSheet() {
-        cancelAutoHide();
-
-        List<FormatItem> tracks = new ArrayList<>();
-        List<FormatItem> autoTracks = new ArrayList<>();
-        List<FormatItem> formats = getSubtitleFormats();
-        if (formats != null) {
-            for (FormatItem item : formats) {
-                if (!isCaptionTrack(item)) {
-                    continue;
-                }
-                if (SubtitleTrack.isAuto(item.getLanguage())) {
-                    autoTracks.add(item);
-                } else {
-                    tracks.add(item);
-                }
-            }
-        }
-        moveLastUsedCaptionsFirst(tracks);
-        moveLastUsedCaptionsFirst(autoTracks);
-
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_captions, null);
-        dialog.setContentView(content);
-
-        // One flat list, official-app style: Off, then the video's tracks, then the
-        // autogenerated/auto-translated variants (their labels already carry the
-        // "(auto-generated)" wording, so no section header is needed).
-        LinearLayout trackList = content.findViewById(R.id.captions_sheet_track_list);
-        addQualityRow(trackList, getString(R.string.mobile_captions_off), !areCaptionsOn(), () -> {
-            applyCaptionFormat(FormatItem.SUBTITLE_NONE);
-            dialog.dismiss();
-        });
-        tracks.addAll(autoTracks);
-        for (FormatItem item : tracks) {
-            addQualityRow(trackList, captionLabel(item), item.isSelected(), () -> {
-                applyCaptionFormat(item);
-                dialog.dismiss();
-            });
-        }
-
-        if (tracks.isEmpty()) {
-            content.findViewById(R.id.captions_sheet_empty).setVisibility(View.VISIBLE);
-        }
-
-        // Caption appearance (style/size/position + the per-channel memory switch): the existing
-        // settings dialog, rendered by MobileAppDialogActivity like the rest of settings.
-        content.findViewById(R.id.captions_sheet_style).setOnClickListener(v -> {
-            if (mSheetHandingOff != dialog) {
-                SubtitleSettingsPresenter.instance(this).show();
-                handOffSheet(dialog);
-            }
-        });
-
-        showPlayerSheet(dialog);
-    }
-
-    /** Trailing value for the gear menu's Subtitles row: the active track, or "Off". */
-    private String currentCaptionsLabel() {
-        List<FormatItem> formats = getSubtitleFormats();
-        if (formats != null) {
-            for (FormatItem item : formats) {
-                if (item.isSelected() && isCaptionTrack(item)) {
-                    return captionLabel(item);
-                }
-            }
-        }
-        return getString(R.string.mobile_menu_off);
-    }
-
-    // ---------------------------------------------------------------------------------
-    // Playback speed: native preset sheet, classic official-app anatomy (0.25x..2x flat
-    // list, "Normal" for 1x, leading check). The exhaustive TV dialog (0.25-4x list +
-    // remember-speed options) stays reachable behind "More speeds".
-    // ---------------------------------------------------------------------------------
-
-    private static final float[] SPEED_PRESETS = {0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
-
-    /** "Normal" for 1x (official-app wording), "0.5x"/"1.5x"/"2x" otherwise. */
-    private String speedLabel(float speed) {
-        if (Helpers.floatEquals(speed, 1.0f)) {
-            return getString(R.string.mobile_speed_normal);
-        }
-        String number = speed == Math.floor(speed)
-                ? String.valueOf((int) speed) : String.valueOf(speed);
-        return number + "x";
-    }
-
-    private void showSpeedSheet() {
-        cancelAutoHide();
-
-        float current = mExoPlayerController != null ? mExoPlayerController.getSpeed() : -1;
-        if (current <= 0) {
-            current = 1f;
-        }
-
-        com.google.android.material.bottomsheet.BottomSheetDialog dialog =
-                new com.google.android.material.bottomsheet.BottomSheetDialog(this);
-        View content = getLayoutInflater().inflate(R.layout.sheet_mobile_speed, null);
-        dialog.setContentView(content);
-
-        LinearLayout list = content.findViewById(R.id.speed_sheet_list);
-        for (float speed : SPEED_PRESETS) {
-            addQualityRow(list, speedLabel(speed), Helpers.floatEquals(speed, current), () -> {
-                applySpeed(speed);
-                dialog.dismiss();
-            });
-        }
-
-        // Full TV speed dialog: extended 0.25-4x list (long-click path always opens the list).
-        content.findViewById(R.id.speed_sheet_more).setOnClickListener(v -> {
-            if (mSheetHandingOff != dialog) {
-                openPlayerOption(R.id.action_video_speed, true);
-                handOffSheet(dialog);
-            }
-        });
-
-        showPlayerSheet(dialog);
-    }
-
-    /**
-     * Apply a speed pick. The engine change fires onSpeedChanged, which VideoStateController
-     * already persists (global/per-channel memory); only the per-video State save - the TV
-     * dialog's close hook - needs mirroring here. Confirms via snackbar, same as captions.
-     */
-    private void applySpeed(float speed) {
-        setSpeed(speed);
-
-        Video video = getVideo();
-        if (video != null && PlayerData.instance(this).isSpeedPerVideoEnabled()) {
-            VideoStateService stateService = VideoStateService.instance(this);
-            State state = stateService.getByVideoId(video.videoId);
-            if (state != null) {
-                stateService.save(new State(state.video, state.positionMs, state.durationMs, speed));
-            }
-        }
-
-        com.google.android.material.snackbar.Snackbar.make(
-                        findViewById(android.R.id.content),
-                        getString(R.string.mobile_speed_toast, speedLabel(speed)),
-                        com.google.android.material.snackbar.Snackbar.LENGTH_SHORT)
-                .show();
+    void moveLastUsedCaptionsFirst(List<FormatItem> tracks) {
+        mCaptions.moveLastUsedCaptionsFirst(tracks);
     }
 
     private void onCommentsEntryClicked() {
@@ -7752,7 +5051,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         @Override
         public void onCommentVideoLink(String videoId) {
-            onRelatedClicked(Video.from(videoId));
+            mWatchSuggestions.onRelatedClicked(Video.from(videoId));
         }
 
         @Override
@@ -7841,120 +5140,29 @@ public class MobilePlaybackActivity extends MobileActivity
     // Watch page - header binding, actions and related list.
     // ---------------------------------------------------------------------------------
 
-    /**
-     * Bind the watch-page header from the current {@link Video}. Called from {@link #setVideo} on
-     * every update: the presenter/SuggestionsController calls setVideo() again after folding the
-     * loaded metadata (and again after the real Return-YouTube-Dislike counts) into the Video, so
-     * the like/dislike/subscriber counts and description fill in as they arrive. A fresh video id
-     * additionally resets the header, scrolls back to the top and kicks off a metadata load for the
-     * bits not stored on the Video (channel avatar, clean view-count / date line).
-     */
-    private void bindWatchVideo(Video item) {
-        if (item == null || mWatchTitle == null) {
-            return;
-        }
+    @Override
+    public void onWatchMetadata(MediaItemMetadata metadata) {
+        mWatchHeader.onWatchMetadata(metadata);
+    }
 
-        mWatchVideo = item;
-        boolean isNewVideo = !Helpers.equals(item.videoId, mWatchVideoId);
+    private void releaseWatchMetadata() {
+        mWatchHeader.releaseWatchMetadata();
+    }
 
-        if (isNewVideo) {
-            mWatchVideoId = item.videoId;
-            mWatchMetadataGate.open(item.videoId);
-            mRelatedRenderGate.reset();
-            Utils.removeCallbacks(mReleaseWatchMetadata);
-            Utils.postDelayed(mReleaseWatchMetadata, WATCH_METADATA_TIMEOUT_MS);
-            clearSuggestions();
-            resetWatchHeader();
-            showActionsSkeleton();
-            // A new video closes the comments panel and forgets the old video's comments.
-            Utils.removeCallbacks(mPrefetchComments);
-            if (mCommentsPanel != null) {
-                mCommentsPanel.onVideoChanged(item.videoId);
-            }
-            if (mWatchScroll != null) {
-                mWatchScroll.scrollTo(0, 0);
-            }
-        }
-
-        // Never blank a previously shown title on a SAME-video rebind: error-reloads re-enter with
-        // a bare Video (title lost) and the fetch that would repopulate it may die on a bad
-        // network - keep the last-known-good text. A genuinely new video may reset to empty.
-        if (isNewVideo || !TextUtils.isEmpty(item.getTitleFull())) {
-            mWatchTitle.setText(item.getTitleFull());
-        }
-        updateDownloadPill();
-        // Channel name has the same bare-reload-Video blanking problem as the title above.
-        if (isNewVideo || !TextUtils.isEmpty(item.getAuthor())) {
-            mWatchAuthor = item.getAuthor();
-        }
-        if (isNewVideo || item.channelId != null) {
-            mWatchChannelId = item.channelId;
-        }
-        mWatchChannelName.setText(watchChannelLine());
-        updateWatchAvatarLabel();
-
-        // Fallback meta line until the metadata load returns a clean "views • date". The
-        // second-title leads with the channel name, which stands right before it on the line -
-        // strip it so the line reads "1.4M views • 10 months ago" like YouTube's.
-        CharSequence second = item.getSecondTitleFull();
-        if (mWatchMeta.length() == 0 && !TextUtils.isEmpty(second)) {
-            String line = second.toString();
-            String author = item.getAuthor();
-            if (!TextUtils.isEmpty(author) && line.startsWith(author)) {
-                String stripped = line.substring(author.length()).replaceFirst("^\\s*[•·]\\s*", "");
-                if (!stripped.isEmpty()) {
-                    line = stripped;
-                }
-            }
-            mWatchMeta.setText(line.replaceFirst("(?i)(published|premiered|streamed live) on ", ""));
-        }
-
-        if (!TextUtils.isEmpty(item.likeCount)) {
-            mWatchLikeCount.setText(item.likeCount);
-        }
-        // NEWTUBE(ryd-opt-in): also on a same-video bind, so switching the option off hides the count
-        // it showed, and a live /next refresh can't paint its estimate.
-        if (!showsDislikeCount()) {
-            mWatchDislikeCount.setVisibility(View.GONE);
-        } else if (!TextUtils.isEmpty(item.dislikeCount)) {
-            mWatchDislikeCount.setText(item.dislikeCount);
-        }
-        if (!TextUtils.isEmpty(item.subscriberCount)) {
-            mWatchSubscribers = item.subscriberCount;
-        }
-        if (!TextUtils.isEmpty(item.description)) {
-            mWatchDescription = item.description;
+    /** The comments panel closes for a new video and forgets the old video's comments. */
+    void onCommentsVideoChanged(String videoId) {
+        Utils.removeCallbacks(mPrefetchComments);
+        if (mCommentsPanel != null) {
+            mCommentsPanel.onVideoChanged(videoId);
         }
     }
 
-    private void resetWatchHeader() {
-        mWatchDescription = null;
-        mWatchSubscribers = null;
-        mWatchChannelIcon = null;
-        if (mBellSheet != null) {
-            mBellSheet.dismiss(); // it is the old video's channel
-        }
-        if (mDescriptionSheet != null) {
-            mDescriptionSheet.dismiss();
-            mDescriptionSheet = null;
-        }
-        mWatchMeta.setText(null);
-        mWatchLikeCount.setText(R.string.mobile_watch_count_placeholder);
-        mWatchDislikeCount.setText(R.string.mobile_watch_count_placeholder);
-        // NEWTUBE(watch-jump): shown from the start - the Comments card and the
-        // "Up next" label used to pop in as metadata/related landed, pushing the page down ~180dp
-        // under the person's thumb. Their space is held from the start; only the rare video that
-        // turns out to have neither collapses (bindWatchMetadata / onRelatedSkeletonTimeout).
-        mWatchAvatar.setImageResource(R.drawable.ic_watch_channel_placeholder);
-        mWatchLikeCount.setVisibility(View.VISIBLE);
-        // NEWTUBE(ryd-opt-in): no Return YouTube Dislike, no dislike number - just the thumb, as on YouTube.
-        mWatchDislikeCount.setVisibility(showsDislikeCount() ? View.VISIBLE : View.GONE);
-
-        // New video: clear comments/chat availability and any buffered chat until metadata returns.
+    /** New video: clear comments/chat availability and any buffered chat until metadata returns. */
+    void resetCommentsAndChat() {
         mCommentsKey = null;
         mLiveChatKey = null;
         if (mWatchCommentsEntry != null) {
-            mWatchCommentsEntry.setVisibility(View.VISIBLE); // reserved; see above
+            mWatchCommentsEntry.setVisibility(View.VISIBLE); // reserved; see WatchHeader.resetWatchHeader
             bindComposeAvatar();
         }
         if (mWatchCommentsCount != null) {
@@ -7969,221 +5177,32 @@ public class MobilePlaybackActivity extends MobileActivity
         mChatReceiver = null;
     }
 
-    @Override
-    public void onWatchMetadata(MediaItemMetadata metadata) {
-        if (metadata == null) {
-            return;
-        }
-
-        // NEWTUBE(mobile-ttff): delivered on the metadata load thread by SuggestionsController. Marshal
-        // to the UI thread, then either bind now (first frame already rendered) or stash and bind on
-        // the new stream's first texture frame. Reset for EVERY new video, including related taps
-        // on the reused activity; a session-wide ready flag allowed all later opens to bind early.
-        runOnUiThread(() -> {
-            bindWatchMetadata(mWatchMetadataGate.offer(metadata));
-        });
-    }
-
-    private void releaseWatchMetadata() {
-        Utils.removeCallbacks(mReleaseWatchMetadata);
-        bindWatchMetadata(mWatchMetadataGate.release());
-        // NEWTUBE(motion): the Up-next rows wait until the new video's first frame has come through
-        // (STILL_REVEAL_MS). Laying out a dozen fresh rows is a ~15 ms frame on a Pixel 9, and landing
-        // in the same frames as the still's fade it stuttered the very first frames of the video.
-        // They sit under the video; a tenth of a second later is not something anyone sees.
-        final String videoId = mWatchVideoId;
-        Utils.removeCallbacks(mReleaseRelatedRender);
-        mReleaseRelatedRender = () -> {
-            if (Helpers.equals(videoId, mWatchVideoId)) {
-                mRelatedRenderGate.release();
-            }
-        };
-        Utils.postDelayed(mReleaseRelatedRender, STILL_REVEAL_MS + 20);
-    }
-
-    @Nullable
-    private Runnable mReleaseRelatedRender;
-
-    private void bindWatchMetadata(MediaItemMetadata metadata) {
-        if (metadata == null) {
-            return;
-        }
-
-        {
-            // Clean "views • date" line. YouTube's raw date string arrives as "Published on
-            // Jan 14, 2024" / "Premiered ..." - drop the wordy prefix, keep just the date.
-            // The title otherwise binds only from setVideo (Video.getTitleFull) - which is empty on
-            // bare error-reload Videos. Metadata carries the real title: use it to (re)populate,
-            // and fill the controls title too if nothing is showing there.
-            if (!TextUtils.isEmpty(metadata.getTitle())) {
-                setWatchTextFaded(mWatchTitle, metadata.getTitle());
-                if (mTitleView != null && TextUtils.isEmpty(mTitleView.getText())) {
-                    mTitleView.setText(metadata.getTitle());
-                }
-            }
-
-            String views = metadata.getViewCount();
-            // NEWTUBE(watch-meta): prefer the relative date ("4 days ago") - the shape the card's own
-            // line has, so the swap below doesn't jump. The absolute date is the fallback.
-            String relativeDate = metadata.getRelativePublishedDate();
-            String date = !TextUtils.isEmpty(relativeDate) ? relativeDate : metadata.getPublishedDate();
-            if (date != null) {
-                date = date.replaceFirst("(?i)^(published|premiered|streamed live) on ", "");
-                // Non-English locales label the date "Data de publicació: 29 de des. 2019" /
-                // "Fecha de publicación: ..." - drop the leading "Label:" too. Publish dates
-                // never contain a colon themselves, so this can't clip the date.
-                String unlabeled = date.replaceFirst("^[^:]{1,40}:\\s*", "");
-                if (!unlabeled.isEmpty()) {
-                    date = unlabeled;
-                }
-            }
-            String meta;
-            if (!TextUtils.isEmpty(views) && !TextUtils.isEmpty(date)) {
-                meta = views + com.newtube.mobile.ui.common.MetaSeparator.DOT + date;
-            } else if (!TextUtils.isEmpty(views)) {
-                meta = views;
-            } else {
-                meta = date;
-            }
-            // NEWTUBE(watch-meta): a relative line replaces whatever the card put there - it reads like
-            // a feed card's line anyway, and the card's line isn't always views + date (a download
-            // shows "144p • 8.8 MB", a signed-out Subscriptions card "1.6M • Thu Sep 3 2026"). An
-            // absolute-only answer fills just an empty line: swapping a card's "4 days ago" for
-            // "Sep 20, 2026" a second after opening was the jump UX-14 removed.
-            if (!TextUtils.isEmpty(meta)
-                    && (!TextUtils.isEmpty(relativeDate) || mWatchMeta.length() == 0)) {
-                setWatchTextFaded(mWatchMeta, meta);
-            }
-
-            String description = metadata.getDescription();
-            if (!TextUtils.isEmpty(description)) {
-                mWatchDescription = description;
-            }
-
-            if (!TextUtils.isEmpty(metadata.getAuthor())) {
-                mWatchAuthor = metadata.getAuthor();
-            }
-            if (metadata.getChannelId() != null) {
-                mWatchChannelId = metadata.getChannelId();
-            }
-            setWatchTextFaded(mWatchChannelName, watchChannelLine());
-            updateWatchAvatarLabel();
-            if (mWatchChannelId != null && mWatchChannelId.startsWith("UC")) {
-                ChannelHandles.request(this, mWatchChannelId, channelId -> {
-                    if (channelId.equals(mWatchChannelId) && !isDestroyed()) {
-                        setWatchTextFaded(mWatchChannelName, watchChannelLine());
-                    }
-                });
-            }
-
-            if (!TextUtils.isEmpty(metadata.getSubscriberCount())) {
-                mWatchSubscribers = metadata.getSubscriberCount();
-            }
-            rememberBell(metadata);
-
-            setChannelIcon(metadata.getAuthorImageUrl());
-
-            // Counts: prefer the real values already synced onto the Video; fall back to metadata.
-            if (isCountUnset(mWatchLikeCount) && !TextUtils.isEmpty(metadata.getLikeCount())) {
-                setWatchTextFaded(mWatchLikeCount, metadata.getLikeCount());
-            }
-            // NEWTUBE(ryd-opt-in): metadata's dislike count is only an estimate from the likes.
-            if (showsDislikeCount() && isCountUnset(mWatchDislikeCount)
-                    && !TextUtils.isEmpty(metadata.getDislikeCount())) {
-                mWatchDislikeCount.setText(metadata.getDislikeCount());
-            }
-
-            // Initial like/dislike/subscribe button states (also pushed by PlayerUIController.onMetadata).
-            setButtonState(R.id.action_thumbs_up,
-                    metadata.getLikeStatus() == MediaItemMetadata.LIKE_STATUS_LIKE ? BUTTON_ON : BUTTON_OFF);
-            setButtonState(R.id.action_thumbs_down,
-                    metadata.getLikeStatus() == MediaItemMetadata.LIKE_STATUS_DISLIKE ? BUTTON_ON : BUTTON_OFF);
-            setButtonState(R.id.action_subscribe, metadata.isSubscribed() ? BUTTON_ON : BUTTON_OFF);
-
-            // Comments / live-chat availability. A non-null comments key = comments enabled; a
-            // non-null live-chat key = live stream. Reuse the same keys the TV controllers use.
-            mCommentsKey = metadata.getCommentsKey();
-            mLiveChatKey = metadata.getLiveChatKey();
-            if (mWatchCommentsEntry != null) {
-                mWatchCommentsEntry.setVisibility(mCommentsKey != null ? View.VISIBLE : View.GONE);
-            }
-            // NEWTUBE(comments-panel): the panel's source, the total on the card, and - best
-            // effort, once the video has played a moment - the first page (bound after the first
-            // frame already, see mWatchMetadataGate).
-            String commentsCount = mCommentsKey != null ? metadata.getCommentsCount() : null;
-            if (mWatchCommentsCount != null && !TextUtils.isEmpty(commentsCount)) {
-                setWatchTextFaded(mWatchCommentsCount, commentsCount);
-            }
-            if (mCommentsPanel != null) {
-                mCommentsPanel.setSource(mWatchVideoId, mCommentsKey, metadata.getNewestCommentsKey(), commentsCount);
-                Utils.removeCallbacks(mPrefetchComments);
-                if (mCommentsKey != null) {
-                    Utils.postDelayed(mPrefetchComments, COMMENTS_PREFETCH_DELAY_MS);
-                }
-            }
-            if (mWatchChatEntry != null && mLiveChatKey != null) {
-                mWatchChatEntry.setVisibility(View.VISIBLE);
-            }
-
-            Utils.removeCallbacks(mRevealActions);
-            mActionsSkeleton.reveal();
-        }
-    }
-
     /**
-     * NEWTUBE(motion): the page's lines settle as the video's details arrive (right after its first
-     * frame): the card's short title becomes the full one, "-" becomes "5.4K", the channel line gets
-     * its subscriber count. Swapped in one frame, that was a flurry of pops; a line whose text really
-     * changes now fades in (150 ms), all of them in the same frame, so it reads as one settle.
+     * Comments / live-chat availability. A non-null comments key = comments enabled; a
+     * non-null live-chat key = live stream. Reuse the same keys the TV controllers use.
      */
-    private void setWatchTextFaded(@Nullable TextView view, CharSequence text) {
-        if (view == null || TextUtils.equals(view.getText(), text)) {
-            return;
+    void bindCommentsAndChat(MediaItemMetadata metadata) {
+        mCommentsKey = metadata.getCommentsKey();
+        mLiveChatKey = metadata.getLiveChatKey();
+        if (mWatchCommentsEntry != null) {
+            mWatchCommentsEntry.setVisibility(mCommentsKey != null ? View.VISIBLE : View.GONE);
         }
-        view.setText(text);
-        if (!view.isShown()) {
-            return;
+        // NEWTUBE(comments-panel): the panel's source, the total on the card, and - best
+        // effort, once the video has played a moment - the first page (bound after the first
+        // frame already, see WatchMetadataGate).
+        String commentsCount = mCommentsKey != null ? metadata.getCommentsCount() : null;
+        if (mWatchCommentsCount != null && !TextUtils.isEmpty(commentsCount)) {
+            WatchHeader.setWatchTextFaded(mWatchCommentsCount, commentsCount);
         }
-        view.animate().cancel();
-        view.setAlpha(0f);
-        view.animate().alpha(1f).setDuration(Motion.FADE_IN_MS).setInterpolator(Motion.STANDARD).start();
-    }
-
-    /** "@handle", or the channel's name while (or if) it has none. */
-    private CharSequence watchChannelLine() {
-        String handle = ChannelHandles.get(this, mWatchChannelId);
-        return handle != null ? handle : mWatchAuthor != null ? mWatchAuthor : "";
-    }
-
-    private void updateWatchAvatarLabel() {
-        mWatchAvatar.setContentDescription(TextUtils.isEmpty(mWatchAuthor) ? getString(R.string.open_channel)
-                : getString(R.string.mobile_card_go_to_channel, mWatchAuthor));
-    }
-
-    /** The channel for its bell; null while unknown, or when it cannot have one. */
-    @Nullable
-    private SubscribedChannels.Channel watchChannel() {
-        if (mWatchChannelId == null || !mWatchChannelId.startsWith("UC")) {
-            return null;
-        }
-        SubscribedChannels.Channel known = SubscribedChannels.find(mWatchChannelId);
-        return known != null ? known : SubscribedChannels.channel(mWatchChannelId,
-                mWatchAuthor != null ? mWatchAuthor : "", mWatchChannelIcon);
-    }
-
-    /** The video's own data names the bell's state: no request of its own for the pill's icon. */
-    private void rememberBell(MediaItemMetadata metadata) {
-        SubscribedChannels.Channel channel = watchChannel();
-        List<NotificationState> states = metadata.getNotificationStates();
-        if (channel == null || !metadata.isSubscribed() || states == null || states.size() != 3
-                || SubscribedChannels.getBell(channel) != -1) { // a kept page may be older than that
-            return;
-        }
-        for (int i = 0; i < states.size(); i++) {
-            if (states.get(i).isSelected()) {
-                SubscribedChannels.setBell(channel, i);
-                return;
+        if (mCommentsPanel != null) {
+            mCommentsPanel.setSource(mWatchHeader.videoId(), mCommentsKey, metadata.getNewestCommentsKey(), commentsCount);
+            Utils.removeCallbacks(mPrefetchComments);
+            if (mCommentsKey != null) {
+                Utils.postDelayed(mPrefetchComments, COMMENTS_PREFETCH_DELAY_MS);
             }
+        }
+        if (mWatchChatEntry != null && mLiveChatKey != null) {
+            mWatchChatEntry.setVisibility(View.VISIBLE);
         }
     }
 
@@ -8201,211 +5220,13 @@ public class MobilePlaybackActivity extends MobileActivity
         }
     }
 
-    private boolean showsDislikeCount() {
-        return PlayerTweaksData.instance(this).isReturnYouTubeDislikeEnabled();
-    }
-
-    private boolean isCountUnset(TextView view) {
-        CharSequence text = view.getText();
-        return TextUtils.isEmpty(text) || getString(R.string.mobile_watch_count_placeholder).contentEquals(text);
-    }
-
-    private void showDescriptionSheet() {
-        boolean isLoading = mRelatedSkeleton != null && mRelatedSkeleton.isLoading();
-        if (TextUtils.isEmpty(mWatchDescription) && isLoading || mDescriptionSheet != null) {
-            return; // a video without one still has its whole title to show
-        }
-
-        StringBuilder meta = new StringBuilder();
-        if (!TextUtils.isEmpty(mWatchAuthor)) {
-            meta.append(mWatchAuthor);
-        }
-        if (!TextUtils.isEmpty(mWatchSubscribers)) {
-            meta.append(meta.length() > 0 ? com.newtube.mobile.ui.common.MetaSeparator.DOT : "")
-                    .append(mWatchSubscribers);
-        }
-        // A live stream has none of those numbers on YouTube either: its line says how many watch.
-        boolean hasFacts = mWatchVideo != null && !mWatchVideo.isLive;
-        BottomSheetDialog dialog = DescriptionSheet.create(this, mWatchTitle.getText(), meta, mWatchMeta.getText(),
-                hasFacts ? mWatchVideoId : null,
-                mWatchDescription != null ? mWatchDescription : "", sheetHeightUnderVideo(),
-                mExoPlayerController != null ? mExoPlayerController.getDurationMs() : 0,
-                new DescriptionSheet.Listener() {
-                    @Override
-                    public void onTimestampClicked(long positionMs) {
-                        seekFromList(positionMs, null);
-                    }
-
-                    @Override
-                    public void onHashtagClicked(String hashtag) {
-                        // The video goes on in the mini player, as when a channel is opened.
-                        MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
-                        SearchPresenter.instance(MobilePlaybackActivity.this).startSearch(hashtag);
-                    }
-
-                    @Override
-                    public Runnable channelAction() {
-                        return MobilePlaybackActivity.this::openCurrentChannel;
-                    }
-                });
-        dialog.setOnDismissListener(d -> {
-            if (mDescriptionSheet == d) {
-                mDescriptionSheet = null;
-            }
-        });
-        mDescriptionSheet = dialog;
-        showPlayerSheet(dialog);
-    }
-
-    /** Route Like / Dislike / Subscribe through the presenter's onButtonClicked vocabulary. */
-    private void onActionButtonClicked(int actionId) {
-        if (mPresenter == null) {
-            return;
-        }
-
-        int currentState = getButtonState(actionId);
-        if (currentState == BUTTON_DISABLED) {
-            currentState = BUTTON_OFF;
-        }
-
-        // The controller performs the toggle and calls setButtonState() back with the new state.
-        mPresenter.onButtonClicked(actionId, currentState);
-    }
-
-    /**
-     * Like/Dislike (signed in), confirmed like every other watch-page action. The controller flips
-     * the state synchronously when it sends the rating; an unchanged state means it didn't (the
-     * video's data isn't in yet), which the phone says instead of a silent tap.
-     */
-    private void onRateTapped(int actionId) {
-        int stateBefore = getButtonState(actionId);
-        int ratingBefore = currentRating();
-        onActionButtonClicked(actionId);
-        int stateAfter = getButtonState(actionId);
-        if (stateAfter == stateBefore) {
-            WatchActionFeedback.rateNotReady(this);
-            return;
-        }
-        int ratingAfter = currentRating();
-        // NEWTUBE(haptics): the tap took effect - a click and a pop of the thumb, like YouTube's.
-        boolean like = actionId == R.id.action_thumbs_up;
-        Haptics.click(like ? mWatchLike : mWatchDislike);
-        Motion.pop(like ? mWatchLikeIcon : mWatchDislikeIcon);
-        WatchActionFeedback.confirmRating(this, like, stateAfter == BUTTON_ON,
-                undoRating(ratingBefore, ratingAfter));
-    }
-
-    private int currentRating() {
-        return RatingUndo.rating(getButtonState(R.id.action_thumbs_up) == BUTTON_ON,
-                getButtonState(R.id.action_thumbs_down) == BUTTON_ON);
-    }
-
-    /**
-     * Undo puts back the rating from before the tap (liked -> Dislike -> Undo is liked again, not
-     * unrated), only on the video it confirmed - the Snackbar outlives a switch to an Up next video
-     * on this same screen - and only while the thumbs still show what the tap left.
-     */
-    private Runnable undoRating(int ratingBefore, int ratingAfter) {
-        String videoId = currentVideoId();
-        return () -> {
-            if (videoId == null || !videoId.equals(currentVideoId()) || currentRating() != ratingAfter) {
-                return;
-            }
-            int tap = RatingUndo.tapFor(ratingAfter, ratingBefore, R.id.action_thumbs_up, R.id.action_thumbs_down);
-            if (tap != 0) {
-                onActionButtonClicked(tap);
-            }
-        };
-    }
-
-    /** Subscribe's Undo: re-tap it, on the same video and while it still shows {@code stateAfter}. */
-    private Runnable undoOnThisVideo(int actionId, int stateAfter) {
-        String videoId = currentVideoId();
-        return () -> {
-            if (videoId != null && videoId.equals(currentVideoId()) && getButtonState(actionId) == stateAfter) {
-                onActionButtonClicked(actionId);
-            }
-        };
-    }
-
-    @Nullable
-    private String currentVideoId() {
-        Video video = getVideo();
-        return video != null ? video.videoId : null;
-    }
-
     /** NEWTUBE(snackbar): the rating did not reach YouTube; the controller already put the thumbs back. */
     @Override
     public void onRatingNotSaved() {
         runOnUiThread(() -> WatchActionFeedback.ratingNotSaved(this));
     }
 
-    /** Subscribed: the bell's sheet, which also unsubscribes. Signed out a subscription has no bell. */
-    private void onSubscribeTapped() {
-        SubscribedChannels.Channel channel = watchChannel();
-        if (getButtonState(R.id.action_subscribe) == BUTTON_ON && channel != null
-                && YouTubeSignInService.instance().isSigned()) {
-            mBellSheet.open(channel);
-        } else {
-            toggleSubscription();
-        }
-    }
-
-    /** Subscribe/Unsubscribe, confirmed only when the controller actually flipped the state. */
-    private void toggleSubscription() {
-        int before = getButtonState(R.id.action_subscribe);
-        onActionButtonClicked(R.id.action_subscribe);
-        int after = getButtonState(R.id.action_subscribe); // set synchronously by the controller
-        if (after != before) {
-            mBellSheet.forgetStates();
-            Haptics.click(mWatchSubscribe);
-            Video video = getVideo();
-            WatchActionFeedback.confirmSubscription(this, after == BUTTON_ON,
-                    video != null ? video.getAuthor() : null,
-                    undoOnThisVideo(R.id.action_subscribe, after));
-        }
-    }
-
-    private void updateButtonVisual(int buttonId, int buttonState) {
-        boolean on = buttonState == BUTTON_ON;
-
-        if (buttonId == R.id.action_thumbs_up && mWatchLikeIcon != null) {
-            // NEWTUBE(icons): filled while on, outlined while off, both in the text colour - the
-            // CC button's language. A red tint on the active thumb broke the no-tints rule.
-            mWatchLikeIcon.setImageResource(on ? R.drawable.ic_watch_thumb_up : R.drawable.ic_watch_thumb_up_outline);
-            if (mWatchLike != null) {
-                mWatchLike.setSelected(on);
-            }
-        } else if (buttonId == R.id.action_thumbs_down && mWatchDislikeIcon != null) {
-            mWatchDislikeIcon.setImageResource(on ? R.drawable.ic_watch_thumb_down : R.drawable.ic_watch_thumb_down_outline);
-            if (mWatchDislike != null) {
-                mWatchDislike.setSelected(on);
-            }
-        } else if (buttonId == R.id.lb_control_closed_captioning && mSubtitlesButton != null) {
-            // YouTube-style: filled CC glyph while captions are on, outlined while off.
-            mSubtitlesButton.setImageResource(on ? R.drawable.ic_player_cc : R.drawable.ic_player_cc_off);
-        } else if (buttonId == R.id.action_playlist_add && mWatchSaveIcon != null) {
-            // In at least one playlist -> check glyph + "Saved", like YouTube's filled Save.
-            mWatchSaveIcon.setImageResource(on ? R.drawable.ic_mobile_check : R.drawable.ic_player_playlist_add);
-            if (mWatchSaveLabel != null) {
-                mWatchSaveLabel.setText(on ? R.string.mobile_watch_saved : R.string.mobile_watch_save);
-            }
-        } else if (buttonId == R.id.action_subscribe && mWatchSubscribe != null) {
-            // NEWTUBE(theme): the main-action pill while not subscribed (white on the dark page,
-            // near-black on the light one), a quiet one with the bell once subscribed.
-            mWatchSubscribe.setActivated(on);
-            mWatchSubscribe.setContentDescription(getString(on
-                    ? R.string.mobile_watch_subscribed : R.string.mobile_watch_subscribe));
-            mWatchSubscribeLabel.setVisibility(on ? View.GONE : View.VISIBLE);
-            mWatchBell.setVisibility(on ? View.VISIBLE : View.GONE);
-            mWatchBellChevron.setVisibility(on ? View.VISIBLE : View.GONE);
-            SubscribedChannels.Channel channel = watchChannel();
-            mWatchBell.setImageResource(channel != null
-                    ? ChannelBellSheet.icon(channel) : R.drawable.ic_channel_bell);
-        }
-    }
-
-    private int getColorInt(int colorRes) {
+    int getColorInt(int colorRes) {
         return androidx.core.content.ContextCompat.getColor(this, colorRes);
     }
 
@@ -8413,472 +5234,18 @@ public class MobilePlaybackActivity extends MobileActivity
     // Downloads (watch-page pill + gear -> More row)
     // ---------------------------------------------------------------------------------
 
-    private final DownloadRegistry.Listener mDownloadsListener = this::updateDownloadPill;
-
-    /** The download (finished or in flight) of the video on screen, if any. */
     @Nullable
-    private DownloadItem currentDownload() {
-        Video video = getVideo();
-        if (video == null || video.videoId == null) {
-            return null;
-        }
-        DownloadRegistry registry = DownloadRegistry.instance(this);
-        DownloadItem active = registry.findActive(video.videoId);
-        return active != null ? active : registry.findDone(video.videoId, DownloadOption.KIND_VIDEO);
+    DownloadItem currentDownload() {
+        return mWatchDownloads.currentDownload();
     }
 
-    /** Trailing value for the More row: "Downloaded", "45%", "Waiting..." or nothing. */
     @Nullable
-    private String downloadStateLabel() {
-        DownloadItem item = currentDownload();
-        if (item == null) {
-            return null;
-        }
-        if (item.isDone()) {
-            return getString(R.string.mobile_download_pill_downloaded);
-        }
-        if (item.state == DownloadItem.STATE_DOWNLOADING && item.progressPercent() >= 0) {
-            return item.progressPercent() + "%";
-        }
-        if (item.isFailed()) {
-            return getString(R.string.mobile_download_retry);
-        }
-        return getString(R.string.mobile_download_badge_queued);
+    String downloadStateLabel() {
+        return mWatchDownloads.downloadStateLabel();
     }
 
-    private void onDownloadTapped() {
-        DownloadItem item = currentDownload();
-        if (item != null) {
-            DownloadMenu.show(this, item);
-        } else {
-            VideoDownloads.request(this, getVideo());
-        }
-    }
-
-    /**
-     * The pill mirrors the download state of the video on screen, like YouTube's: "Download"
-     * -> a live percentage while it fetches -> "Downloaded" (check icon). Hidden for streams
-     * that cannot be downloaded (live, upcoming).
-     */
-    private void updateDownloadPill() {
-        if (mWatchDownload == null) {
-            return;
-        }
-        runOnUiThread(() -> {
-            Video video = getVideo();
-            DownloadItem item = currentDownload();
-            boolean offered = VideoDownloads.canDownload(video) || (video != null && video.isLocal()) || item != null;
-            mWatchDownload.setVisibility(offered ? View.VISIBLE : View.GONE);
-            if (!offered) {
-                return;
-            }
-            if (item != null && item.isDone()) {
-                mWatchDownloadIcon.setImageResource(R.drawable.ic_watch_downloaded);
-                mWatchDownloadLabel.setText(R.string.mobile_download_pill_downloaded);
-            } else if (item != null && item.state == DownloadItem.STATE_DOWNLOADING && item.progressPercent() >= 0) {
-                mWatchDownloadIcon.setImageResource(R.drawable.ic_watch_download);
-                mWatchDownloadLabel.setText(item.progressPercent() + "%");
-            } else if (item != null && item.isActive()) {
-                mWatchDownloadIcon.setImageResource(R.drawable.ic_watch_download);
-                mWatchDownloadLabel.setText(R.string.mobile_download_badge_queued);
-            } else {
-                mWatchDownloadIcon.setImageResource(R.drawable.ic_watch_download);
-                mWatchDownloadLabel.setText(R.string.dialog_download);
-            }
-        });
-    }
-
-    private void shareCurrentVideo() {
-        Video video = getVideo();
-        if (video == null || TextUtils.isEmpty(video.videoId)) {
-            return;
-        }
-
-        String url = "https://youtu.be/" + video.videoId;
-        Intent intent = new Intent(Intent.ACTION_SEND);
-        intent.setType("text/plain");
-        intent.putExtra(Intent.EXTRA_SUBJECT, getString(R.string.mobile_watch_share_subject));
-        intent.putExtra(Intent.EXTRA_TEXT, url);
-        startActivity(Intent.createChooser(intent, getString(R.string.mobile_watch_share)));
-    }
-
-    /** Video id + elapsedRealtime of the last touch-prefetch, to report whether the tap used it. */
-    private String mTouchPrefetchVideoId;
-    private long mTouchPrefetchAtMs;
-
-    /**
-     * NEWTUBE(touch-prefetch, experiment): a finger rests on a related row - resolve its /player now
-     * so the tap that usually follows finds it in flight or cached. Never for the playing video,
-     * local files or while the page is going away.
-     */
-    private void onRelatedPressed(Video video) {
-        Video current = getVideo();
-        if (video == null || video.videoId == null || video.isLocal() || isFinishing()
-                || (current != null && video.videoId.equals(current.videoId))) {
-            return;
-        }
-        if (MediaServiceManager.instance().speculativePrefetchFormatInfo(video)) {
-            mTouchPrefetchVideoId = video.videoId;
-            mTouchPrefetchAtMs = android.os.SystemClock.elapsedRealtime();
-            NetPath.log(NetPath.context() + " touch-prefetch fire video=" + video.videoId);
-        }
-    }
-
-    private void onRelatedClicked(Video video) {
-        onRelatedClicked(video, null);
-    }
-
-    private void onRelatedClicked(Video video, @Nullable ImageView thumbnail) {
-        seedTappedStill(video, thumbnail);
-        if (video != null && video.videoId != null && video.hasVideo() && !video.isLocal()) {
-            // NEWTUBE(open-phases): an in-player switch is a tap like a Home card's: start its
-            // NetPath window here (the open line then keeps this t0), so a related hop shows up as
-            // tap -> open -> info -> prepare -> first-frame in the same harness as card taps.
-            NetPath.logTap(video.videoId);
-        }
-        if (video != null && video.videoId != null && video.videoId.equals(mTouchPrefetchVideoId)) {
-            NetPath.log("touch-prefetch used video=" + video.videoId + " leadMs="
-                    + (android.os.SystemClock.elapsedRealtime() - mTouchPrefetchAtMs));
-            mTouchPrefetchVideoId = null;
-        }
-        if (mPresenter != null && video != null) {
-            // Loads + plays the tapped video in this same player (VideoLoaderController.openVideoInt).
-            mPresenter.onSuggestionItemClicked(video);
-        }
-    }
-
-    /** The ⋮ and long press of an Up next card. */
-    private boolean onRelatedMenu(Video video) {
-        if (mPresenter == null || video == null) {
-            return false;
-        }
-        MiniPlayerBridge.prepareNavigation(this); // its "Open channel" keeps the video playing
-        mPresenter.onSuggestionItemLongClicked(video);
-        return true;
-    }
-
-    private void onRelatedChannelClicked(Video video) {
-        if (video == null || !ChannelPresenter.canOpenChannel(video)) {
-            return;
-        }
-        MiniPlayerBridge.prepareNavigation(this);
-        MediaServiceManager.chooseChannelPresenter(this, video);
-    }
-
-    /** Watch-page channel avatar tap → the mobile channel screen. Same routing as the card menu's
-     *  "Open channel" entry; playback stays alive behind the channel screen (the pending-view
-     *  flag in onUserLeaveHint keeps auto-PiP from hijacking the in-app navigation). */
-    private void openCurrentChannel() {
-        Video video = getVideo();
-        if (video == null || !ChannelPresenter.canOpenChannel(video)) {
-            return;
-        }
-        // Channel-id lookup may be asynchronous. Mark the route now, but detach/activate the live
-        // mini session only when MobileChannelActivity is actually created; a failed lookup leaves
-        // the watch page untouched.
-        MiniPlayerBridge.prepareNavigation(this);
-        MediaServiceManager.chooseChannelPresenter(this, video);
-    }
-
-    private void maybePageSuggestions() {
-        // A temporarily empty adapter can look scrolled to the bottom while its model is already
-        // populated. Do not let that layout callback bypass the first-frame rendering gate.
-        if (!mRelatedRenderGate.isReleased()) {
-            return;
-        }
-        if (mPresenter == null || mRelatedVideos.isEmpty()) {
-            return;
-        }
-
-        // NEWTUBE(net): reveal what's already fetched before asking for more. Every bound row loads
-        // its thumbnail immediately (the list never recycles - see the image-hold block), so binding
-        // the full 30-80 suggestions at open costs 1-2.5 MB that nobody has scrolled to yet.
-        if (mRelatedWindow < mRelatedVideos.size()) {
-            mRelatedWindow += RELATED_WINDOW_STEP;
-            submitRelatedWindow();
-            return;
-        }
-
-        Video last = mRelatedVideos.get(mRelatedVideos.size() - 1);
-        if (last == mLastPagedVideo) {
-            return;
-        }
-
-        mLastPagedVideo = last;
-        // The controller derives the row to continue from last.getGroup().
-        mPresenter.onScrollEnd(last);
-    }
-
-    private void rebuildRelatedList() {
-        mRelatedVideos.clear();
-        mQueueVideos.clear();
-
-        // When playing from a playlist, the section-playlist row (SuggestionsController.
-        // appendSectionPlaylistIfNeeded) contains the WHOLE playlist including the video that's
-        // already playing. It used to be flattened into "Up next" with the playing item filtered
-        // out, which lost the playlist entirely: no name, no position, and the rest of the
-        // playlist was indistinguishable from algorithmic suggestions. It now goes to the queue
-        // card instead, and keeps the playing item (marked "Now playing") because that is what the
-        // "3 / 48" line points at. The controller's next/prev logic walks the group objects, which
-        // stay untouched either way.
-        Video current = getVideo();
-        String currentId = current != null ? current.videoId : null;
-        Integer queueId = findQueueGroupId(current);
-
-        for (Map.Entry<Integer, List<Video>> entry : mSuggestionVideos.entrySet()) {
-            boolean isQueueRow = queueId != null && queueId.equals(entry.getKey());
-            List<Video> vids = entry.getValue();
-            if (vids == null) {
-                continue;
-            }
-            for (Video v : vids) {
-                if (v == null || com.newtube.mobile.ui.common.ShortsFilter.isShort(v)) {
-                    continue; // NEWTUBE(shorts): neither Up next nor the queue card lists Shorts
-                }
-                if (isQueueRow) {
-                    mQueueVideos.add(v);
-                } else if (currentId == null || !currentId.equals(v.videoId)) {
-                    // Match by videoId, not Video.equals (unreliable across instances).
-                    mRelatedVideos.add(v);
-                }
-            }
-        }
-
-        NetPath.log("related-list rows=" + mSuggestionVideos.size() + " size=" + mRelatedVideos.size()
-                + " queue=" + mQueueVideos.size());
-
-        // Keep these models current for controller queries and queue actions, but coalesce the
-        // adapter submissions/row inflation until moving playback has priority on the main thread.
-        mRelatedRenderGate.renderWhenReady(this::renderRelatedList);
-    }
-
-    private void renderRelatedList() {
-        if (isFinishing() || isDestroyed()) {
-            return;
-        }
-        Video current = getVideo();
-        String currentId = current != null ? current.videoId : null;
-        bindQueueCard(current, currentId, findQueueGroupId(current));
-
-        // Queue rows count as "content landed" too: a playlist whose suggestions are ALL queue
-        // would otherwise leave the Up-next skeleton up until its safety timeout.
-        // NEWTUBE(watch-jump): hide it once the rows are actually in the list - submitList diffs
-        // off the main thread, and hiding before its commit left "Up next" blank for ~1 s.
-        submitRelatedWindow(() -> {
-            if (!mRelatedVideos.isEmpty() || !mQueueVideos.isEmpty()) {
-                hideRelatedSkeleton(); // real rows are in
-            }
-        });
-    }
-
-    /**
-     * How many Up-next rows are bound on open, and how many more each scroll-to-bottom reveals.
-     * Bound rows are NOT a preview: this list never recycles, so a bound row is a thumbnail
-     * downloaded whether or not it is ever scrolled into view. Six cards are about three times what
-     * fits under the video, so the window is never visibly the reason the list ends.
-     */
-    private static final int RELATED_WINDOW_INITIAL = 6;
-    private static final int RELATED_WINDOW_STEP = 6;
-    private int mRelatedWindow = RELATED_WINDOW_INITIAL;
-
-    /** Push the currently revealed slice of {@link #mRelatedVideos} into the Up-next adapter. */
-    private void submitRelatedWindow() {
-        submitRelatedWindow(null);
-    }
-
-    /** As {@link #submitRelatedWindow()}; {@code onCommitted} runs once the list shows the slice. */
-    private void submitRelatedWindow(Runnable onCommitted) {
-        if (mRelatedAdapter != null) {
-            int end = Math.min(mRelatedWindow, mRelatedVideos.size());
-            mRelatedAdapter.submitList(new ArrayList<>(mRelatedVideos.subList(0, end)), onCommitted);
-        } else if (onCommitted != null) {
-            onCommitted.run();
-        }
-        if (mWatchRelatedLabel != null && !mRelatedVideos.isEmpty()) {
-            mWatchRelatedLabel.setText(R.string.mobile_watch_related);
-            mWatchRelatedLabel.setVisibility(View.VISIBLE);
-        }
-    }
-
-    /**
-     * Id of the suggestion row that is the queue, or null when the video isn't playing from one.
-     *
-     * <p>The test is "the row contains the video that is PLAYING". A playlist/queue row always
-     * does (it's the whole playlist); an algorithmic related row never does. That is
-     * self-maintaining - it leans on no row ordering, no group title we don't control, and no
-     * playlist-id plumbing that varies by entry point (section playlist vs /next playlist vs the
-     * local Playlist queue).</p>
-     *
-     * <p>Two things bound what can reach here. Upstream, {@code Video.isSectionPlaylistEnabled}
-     * only pushes the row a video was opened from when that row really is a playlist, so an
-     * ordinary feed/search/subscriptions open delivers no section row. And here, the video must
-     * be playing from a playlist a person chose - see {@link #isChosenPlaylist}.</p>
-     */
-    private Integer findQueueGroupId(Video current) {
-        String currentId = current != null ? current.videoId : null;
-
-        if (currentId == null || !isChosenPlaylist(current)) {
-            return null;
-        }
-
-        for (Map.Entry<Integer, List<Video>> entry : mSuggestionVideos.entrySet()) {
-            List<Video> vids = entry.getValue();
-            if (vids == null) {
-                continue;
-            }
-            for (Video v : vids) {
-                if (v != null && currentId.equals(v.videoId)) {
-                    return entry.getKey();
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * Is this video playing from a playlist a PERSON chose, rather than one YouTube attached?
-     *
-     * <p>Having a playlist id isn't enough. YouTube hangs an auto-radio off ordinary videos - the
-     * home-feed item that opened as "Playing from Relaxing July Morning Jazz - 1 / 20" carried
-     * {@code playlistId=RDrLNaachBzBI}, i.e. literally {@code "RD" + its own videoId} - and its
-     * {@code /next} panel row does contain the playing video, so the row test alone brought the
-     * card back on exactly the videos this was supposed to clear it from. YouTube keeps that radio
-     * to itself: no panel on a plain video, panel only once you open a playlist.</p>
-     *
-     * <p>So: a playlist id that isn't a radio. {@code RD...} covers auto-radios and Mixes; real
-     * playlists are {@code PL/LL/UU/OL/FL...}. The trade is that deliberately tapping a Mix card
-     * shows no card either (its videos still list under Up next) - worth it, because a Mix and an
-     * auto-radio are the same object here and there is no signal left at this point to tell "the
-     * user picked this mix" from "YouTube attached one".</p>
-     */
-    private boolean isChosenPlaylist(Video video) {
-        String playlistId = video != null ? video.getPlaylistId() : null;
-
-        return playlistId != null && !playlistId.startsWith("RD");
-    }
-
-    /**
-     * Binds (or hides) the "Playing from X - i/N" card.
-     *
-     * <p>Position and size come from {@code PlaylistInfo} when the /next document carried one -
-     * it's YouTube's own count, and it stays right for playlists longer than the rows we've paged
-     * in so far. Otherwise they're derived from the rows actually in hand, which is the honest
-     * number for a locally-built queue.</p>
-     */
-    private void bindQueueCard(Video current, String currentId, Integer queueId) {
-        if (mQueueCard == null) {
-            return;
-        }
-
-        if (mQueueVideos.isEmpty()) {
-            mQueueCard.setVisibility(View.GONE);
-            if (mQueueAdapter != null) {
-                mQueueAdapter.submitList(new ArrayList<>());
-            }
-            return;
-        }
-
-        // WHICH playlist are we actually listing? Two different things can own the queue and they
-        // do NOT agree: the SECTION playlist (the playlist row the video was opened from - the app
-        // auto-advances through it) and the /next playlist. They can describe different lists, and
-        // naming one after the other reads as a bug - the card said "Playing from <mix>" over a
-        // list that wasn't the mix. So PlaylistInfo is trusted only when the queue is NOT the
-        // section group.
-        // ...unless it names the SAME playlist we are listing (Play all / a video opened from a
-        // playlist page): then the two agree and PlaylistInfo is the better source, because its
-        // size is the playlist's server-side total while the rows in hand are only the first page
-        // ("1 / 15" over a 30-video Watch later).
-        VideoGroup sectionGroup = current != null ? current.getGroup() : null;
-        boolean isSectionQueue = sectionGroup != null && queueId != null
-                && queueId.equals(sectionGroup.getId());
-        PlaylistInfo currentInfo = current != null ? current.playlistInfo : null;
-        boolean namesSameList = currentInfo != null && current != null
-                && Helpers.equals(currentInfo.getPlaylistId(), current.getPlaylistId());
-        PlaylistInfo info = !isSectionQueue || namesSameList ? currentInfo : null;
-
-        VideoGroup queueGroup = queueId != null ? mSuggestionGroups.get(queueId) : null;
-        // Prefer the title of the group whose videos are on screen, so the name always describes
-        // the list under it.
-        String name = queueGroup != null ? queueGroup.getTitle() : null;
-        if (TextUtils.isEmpty(name) && info != null) {
-            name = info.getTitle();
-        }
-        if (TextUtils.isEmpty(name)) {
-            name = getString(R.string.mobile_watch_queue_fallback);
-        }
-        mQueueTitle.setText(getString(R.string.mobile_watch_queue_from, name));
-
-        int size = info != null ? info.getSize() : 0;
-        int index = info != null ? info.getCurrentIndex() + 1 : 0; // PlaylistInfo index is 0-based
-        if (size <= 0 || index <= 0 || index > size) {
-            // No usable server count: fall back to this video's spot among the rows we hold.
-            size = mQueueVideos.size();
-            index = indexOfQueueVideo(currentId) + 1; // -1 (absent) collapses to 0 = "unknown"
-        }
-
-        if (index > 0 && size > 0) {
-            mQueueSubtitle.setText(getString(R.string.mobile_watch_queue_position, index, size));
-            mQueueSubtitle.setVisibility(View.VISIBLE);
-        } else {
-            mQueueSubtitle.setVisibility(View.GONE);
-        }
-
-        mQueueAdapter.setCurrentVideoId(currentId);
-        mQueueAdapter.submitList(new ArrayList<>(mQueueVideos));
-        mQueueCard.setVisibility(View.VISIBLE);
-        applyQueueExpanded();
-    }
-
-    /** Position of {@code videoId} among the queue rows in hand, or -1. */
-    private int indexOfQueueVideo(String videoId) {
-        if (videoId == null) {
-            return -1;
-        }
-
-        for (int i = 0; i < mQueueVideos.size(); i++) {
-            Video v = mQueueVideos.get(i);
-            if (v != null && videoId.equals(v.videoId)) {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    private void toggleQueueExpanded() {
-        mQueueExpanded = !mQueueExpanded;
-        float chevronFrom = mQueueChevron != null ? mQueueChevron.getRotation() : 0f;
-        applyQueueExpanded();
-        if (mQueueChevron != null) {
-            // NEWTUBE(motion): the chevron spins like the description's instead of snapping.
-            mQueueChevron.setRotation(chevronFrom);
-            mQueueChevron.animate().rotation(mQueueExpanded ? 180f : 0f).setDuration(180)
-                    .setInterpolator(Motion.STANDARD).start();
-        }
-
-        // Jump straight to the playing row so expanding a long playlist doesn't open on item 1.
-        // Matched by videoId, NOT List.indexOf: Video.equals is a composite hash (playlistId,
-        // sectionId, channelGroupId, mediaItem, ...), so the playing Video and its own row in the
-        // queue - which arrived in a different group - almost never compare equal. indexOf
-        // returned -1 and the scroll silently no-opped on exactly the long playlists it exists
-        // for. Everything else in this card already keys off videoId; this now matches.
-        if (mQueueExpanded) {
-            int index = indexOfQueueVideo(getVideo() != null ? getVideo().videoId : null);
-            if (index > 0) {
-                mQueueList.scrollToPosition(index);
-            }
-        }
-    }
-
-    private void applyQueueExpanded() {
-        if (mQueueList == null || mQueueChevron == null) {
-            return;
-        }
-
-        mQueueList.setVisibility(mQueueExpanded ? View.VISIBLE : View.GONE);
-        mQueueChevron.animate().cancel();
-        mQueueChevron.setRotation(mQueueExpanded ? 180f : 0f);
+    void onDownloadTapped() {
+        mWatchDownloads.onDownloadTapped();
     }
 
     // ---------------------------------------------------------------------------------
@@ -9202,7 +5569,7 @@ public class MobilePlaybackActivity extends MobileActivity
     public void setVideo(Video item) {
         if (item != null && item.videoId != null) {
             SessionWarmup.onPlaybackRequested();
-            if (!Helpers.equals(item.videoId, mWatchVideoId)) {
+            if (!Helpers.equals(item.videoId, mWatchHeader.videoId())) {
                 cancelClose(); // NEWTUBE(motion): a video picked while Back was closing this player
                 // NEWTUBE(motion): or while a host's X was closing its card - this session goes on.
                 MiniPlayerBridge.cancelClosing();
@@ -9214,7 +5581,7 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // Same keep-last-known-good rule as bindWatchVideo: a same-video rebind with an empty
         // title (bare error-reload Video) must not blank the controls title.
-        boolean sameVideo = item != null && Helpers.equals(item.videoId, mWatchVideoId);
+        boolean sameVideo = item != null && Helpers.equals(item.videoId, mWatchHeader.videoId());
         if (!sameVideo) {
             mVideoShapePending = true; // NEWTUBE(issue #69): known again at its first frame
             showPlaybackNotice(null);
@@ -9228,7 +5595,7 @@ public class MobilePlaybackActivity extends MobileActivity
         if (!sameVideo || (item != null && !TextUtils.isEmpty(item.getTitleFull()))) {
             setTitle(item != null ? item.getTitleFull() : null);
         }
-        bindWatchVideo(item);
+        mWatchHeader.bindWatchVideo(item);
 
         // LOADING STILL: a DIFFERENT video was just set on this (reused) view. The texture still
         // shows the previous video's last frame and the new audio starts as soon as it buffers,
@@ -9238,14 +5605,14 @@ public class MobilePlaybackActivity extends MobileActivity
 
         // LOADING SKELETON: a new video is being set on the view and its related feed hasn't landed
         // yet. Covers the FIRST open too (clearSuggestions only fires on subsequent loads).
-        if (item != null && mRelatedVideos.isEmpty()) {
-            runOnUiThread(this::showRelatedSkeleton);
+        if (item != null && !mWatchSuggestions.hasRelated()) {
+            runOnUiThread(mWatchSuggestions::showRelatedSkeleton);
         }
 
-        // CASTING: an active session claims every newly selected video (see maybeRouteVideoToCast).
+        // CASTING: an active session claims every newly selected video (see CastPanel.maybeRouteVideoToCast).
         if (item != null && item.videoId != null) {
             final String videoId = item.videoId;
-            runOnUiThread(() -> maybeRouteVideoToCast(videoId));
+            runOnUiThread(() -> mCast.maybeRouteVideoToCast(videoId));
         }
     }
 

@@ -2,7 +2,7 @@
 <!--
   Simple single-choice player sheet (YouTube-style): a plain title over one list of
   item_mobile_quality_row rows. Quality (Auto + the video's distinct resolutions,
-  MobilePlaybackActivity.showQualitySheet), the Audio track list (showAudioTrackSheet swaps the
+  QualityAndAudioSheets.showQualitySheet), the Audio track list (showAudioTrackSheet swaps the
   title) and Direct Cast's quality cap (showDirectCastQualitySheet) all use it. Replaces the TV HQ
   dialog (every codec/fps variant) as the everyday picker - the full dialog stays reachable from
   the overflow menu for power users.

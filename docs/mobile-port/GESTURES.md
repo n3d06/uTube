@@ -12,10 +12,10 @@ this repo's licence, and no code was taken from any of them).
 | Where | Swipe | Does | Code |
 |---|---|---|---|
 | Portrait video | down | minimize to the mini player (unchanged) | `onDismissDrag*` |
-| Portrait video | up | fullscreen | `beginFullscreenSwipe(SWIPE_ENTER_FULLSCREEN)` |
+| Portrait video | up | fullscreen | `PlayerSwipes.beginFullscreenSwipe(SWIPE_ENTER_FULLSCREEN)` |
 | Fullscreen, left 3/8 | up / down | brightness | `SwipeLevels` |
 | Fullscreen, right 3/8 | up / down | volume | `SwipeLevels` |
-| Fullscreen, centre 1/4 | down | leave fullscreen | `beginFullscreenSwipe(SWIPE_EXIT_FULLSCREEN)` |
+| Fullscreen, centre 1/4 | down | leave fullscreen | `PlayerSwipes.beginFullscreenSwipe(SWIPE_EXIT_FULLSCREEN)` |
 | Anywhere on the video | sideways | seek | `PlayerTimeBar.startSwipeScrub` |
 
 - `PlayerContainerLayout` decides: a drag becomes a swipe past 2x touch slop and 1.5x along one

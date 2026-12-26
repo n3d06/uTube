@@ -5,7 +5,7 @@
   auto-translated variants - their labels already carry the "(auto-generated)" wording), and a
   footer row for caption appearance settings (style/size/position + per-channel memory). Rows
   are item_mobile_quality_row (leading check gutter), filled in
-  MobilePlaybackActivity.showCaptionsSheet(). Replaces the TV-style AppDialog track picker.
+  CaptionsControl.showCaptionsSheet(). Replaces the TV-style AppDialog track picker.
 
   NEWTUBE(sheet-landscape): handle, title and hairline stay put and only the list scrolls - held
   sideways, a phone fits few of these lists (the player caps the sheet below the top edge), and a

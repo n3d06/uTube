@@ -4,7 +4,7 @@
   plain title + hairline divider, one flat preset list (0.25x .. 2x, "Normal" for 1x) with a
   leading check on the active speed, and a "More speeds" footer that opens the full TV speed
   dialog (extended 0.25-4x list) for power users. Rows are item_mobile_quality_row, filled in
-  MobilePlaybackActivity.showSpeedSheet(). Replaces the TV-style AppDialog as the gear target.
+  SpeedSheet.showSpeedSheet(). Replaces the TV-style AppDialog as the gear target.
 
   NEWTUBE(sheet-landscape): handle, title and hairline stay put and only the list scrolls - held
   sideways, a phone fits few of these lists (the player caps the sheet below the top edge), and a
