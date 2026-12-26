@@ -380,5 +380,8 @@
     <string name="mobile_channel_bell_none">Không nhận</string>
     <string name="mobile_channel_bell_failed">Không tải được cài đặt thông báo của kênh này</string>
     <string name="mobile_channel_post_like">Thích bài đăng</string>
+    <string name="mobile_channel_quiz_right">Câu trả lời đúng</string>
+    <string name="mobile_channel_quiz_wrong">Câu trả lời sai</string>
+    <string name="mobile_channel_post_image">Ảnh, mở toàn màn hình</string>
     <string name="mobile_channel_post_sign_in_to_like">Đăng nhập để thích bài đăng</string>
 </resources>

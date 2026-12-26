@@ -18,6 +18,16 @@ public final class Links {
         context.startActivity(Intent.createChooser(intent, context.getString(R.string.mobile_watch_share)));
     }
 
+    /** In the web browser, also an address this app takes itself: for what only the website can do. */
+    public static void openInBrowser(Context context, String url) {
+        try {
+            context.startActivity(Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_BROWSER)
+                    .setData(Uri.parse(url)));
+        } catch (ActivityNotFoundException e) {
+            share(context, url); // no browser: at least the address
+        }
+    }
+
     /** {@code context}: an activity. */
     public static void open(Context context, String url) {
         Uri uri = Uri.parse(url);

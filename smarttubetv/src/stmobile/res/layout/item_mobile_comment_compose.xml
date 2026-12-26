@@ -31,7 +31,6 @@
         android:layout_marginStart="12dp"
         android:layout_weight="1"
         android:background="@drawable/bg_comment_compose_field"
-        android:stateListAnimator="@animator/press_dim"
         android:duplicateParentState="true"
         android:ellipsize="end"
         android:gravity="center_vertical"

@@ -3,19 +3,23 @@ package com.newtube.mobile.ui.channel;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
-import com.liskovsoft.mediaserviceinterfaces.CommentsService;
 import com.liskovsoft.mediaserviceinterfaces.data.CommentGroup;
 import com.liskovsoft.mediaserviceinterfaces.data.CommentItem;
 import com.liskovsoft.sharedutils.rx.RxHelper;
+import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
+import com.liskovsoft.youtubeapi.service.YouTubeSignInService;
 import com.newtube.mobile.ui.common.Json;
 import com.newtube.mobile.ui.common.WebApi;
+import com.newtube.mobile.ui.playback.PostCommentsService;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
@@ -23,14 +27,21 @@ import io.reactivex.rxjava3.core.Observable;
 
 /**
  * NEWTUBE(channel-tabs): the comments of a channel's post, for the comments panel. The TV client,
- * which the service asks, has none, so they are the website's, read without the account: nothing
- * can be written here.
+ * which the service asks, has none, so they are the website's, read without the account. A comment
+ * is written as the account, with the TV client its sign-in is good for, as {@link PostLikes} are.
  */
-final class PostComments implements CommentsService {
+final class PostComments implements PostCommentsService {
     private static final String FIELDS = "onResponseReceivedEndpoints("
             + "reloadContinuationItemsCommand.continuationItems(commentThreadRenderer,commentViewModel,continuationItemRenderer),"
             + "appendContinuationItemsAction.continuationItems(commentThreadRenderer,commentViewModel,continuationItemRenderer)),"
             + "frameworkUpdates.entityBatchUpdate.mutations.payload.commentEntityPayload";
+
+    /** Whose posts these are: a post's id alone does not name it. */
+    private volatile String mChannelId = "";
+
+    void setChannel(String channelId) {
+        mChannelId = channelId;
+    }
 
     /** Where a post's comments start, for {@link #getCommentsObserve}. */
     static String key(String channelId, String postId, boolean newest) {
@@ -118,7 +129,7 @@ final class PostComments implements CommentsService {
     }
 
     private static final class Comment implements CommentItem {
-        private final String mId;
+        @Nullable private final String mId;
         private final String mMessage;
         private final String mAuthor;
         @Nullable private final String mPhoto;
@@ -145,6 +156,20 @@ final class PostComments implements CommentsService {
             String label = Json.text(Json.at(replies, "viewReplies", "buttonRenderer"), "text");
             mReplyCount = label.isEmpty() ? null : label;
             mSpans = spans(content, mMessage.length());
+        }
+
+        /** One just written: {@code renderer} is how the TV client is told of it; empty = done, but not told. */
+        Comment(JSONObject renderer, String message) {
+            mId = renderer.optString("commentId", null);
+            mMessage = message;
+            mAuthor = Json.text(renderer, "authorText");
+            mPhoto = Json.lastUrl(Json.at(renderer, "authorThumbnail"), "thumbnails");
+            mTime = Json.text(renderer, "publishedTimeText");
+            mLikes = "";
+            mPinned = null;
+            mRepliesKey = null;
+            mReplyCount = null;
+            mSpans = null;
         }
 
         private static String string(@Nullable JSONObject node, String name) {
@@ -188,6 +213,7 @@ final class PostComments implements CommentsService {
             }
         }
 
+        @Nullable
         @Override
         public String getId() {
             return mId;
@@ -256,30 +282,140 @@ final class PostComments implements CommentsService {
 
     @Override
     public Observable<Void> toggleLikeObserve(String key) {
-        return readOnly();
+        return unsupported(); // likeObserve
     }
 
     @Override
     public Observable<Void> toggleDislikeObserve(String key) {
-        return readOnly();
+        return unsupported();
     }
 
     @Override
-    public Observable<CommentItem> createCommentObserve(String videoId, String commentText) {
-        return readOnly();
+    public Observable<CommentItem> createCommentObserve(String postId, String commentText) {
+        String channelId = mChannelId;
+        return RxHelper.fromCallable(() -> created(send("comment/create_comment", "\"createCommentParams\":\""
+                + createParams(channelId, postId, null) + "\",\"commentText\":" + JSONObject.quote(commentText)), commentText));
     }
 
     @Override
-    public Observable<CommentItem> createReplyObserve(String videoId, String parentCommentId, String commentText) {
-        return readOnly();
+    public Observable<CommentItem> createReplyObserve(String postId, String parentCommentId, String commentText) {
+        String channelId = mChannelId;
+        return RxHelper.fromCallable(() -> created(send("comment/create_comment_reply", "\"createReplyParams\":\""
+                + createParams(channelId, postId, parentCommentId) + "\",\"commentText\":"
+                + JSONObject.quote(commentText)), commentText));
     }
 
     @Override
-    public Observable<Void> deleteCommentObserve(String videoId, String commentId) {
-        return readOnly();
+    public Observable<Void> likeObserve(String postId, String commentId, boolean liked) {
+        return act(actionParams(5, liked ? 0 : 1, mChannelId, postId, commentId));
     }
 
-    private static <T> Observable<T> readOnly() {
-        return Observable.error(new UnsupportedOperationException("a post's comments are only read"));
+    @Override
+    public Observable<Void> deleteCommentObserve(String postId, String commentId) {
+        return act(actionParams(6, -1, mChannelId, postId, commentId));
+    }
+
+    private static Observable<Void> act(String action) {
+        return RxHelper.fromCallable(() -> {
+            if (!checkDone(new JSONObject(send("comment/perform_comment_action", "\"actions\":[\"" + action + "\"]")))) {
+                throw new IOException("no result in the answer");
+            }
+            return true;
+        }).ignoreElements().toObservable();
+    }
+
+    private static String send(String endpoint, String data) throws IOException {
+        YouTubeSignInService.instance().checkAuth();
+        if (!YouTubeSignInService.instance().isSigned()) {
+            throw new IOException("signed out");
+        }
+        return WebApi.postSigned(endpoint, PostDataHelper.createQueryTV(data), null);
+    }
+
+    /**
+     * As the website's comment box on a post (also in bot-jonas/youtube-community-tab, post.py). A
+     * reply's are not written down anywhere: field 4 names the comment, as it does under a video.
+     */
+    @VisibleForTesting
+    static String createParams(String channelId, String postId, @Nullable String parentId) {
+        WebApi.Proto params = new WebApi.Proto();
+        if (parentId != null) {
+            params.string(4, parentId);
+        }
+        return WebApi.percentEncoded(params.message(5, new WebApi.Proto().number(1, 0)).number(10, 1)
+                .string(20, postId).string(21, channelId).base64Url());
+    }
+
+    /**
+     * As the website's "Delete" (6) and like (5; {@code undo}: 0 = like, 1 = take it back, -1 = not a
+     * like) on a post's comment (comment.py there, without its author's own id).
+     */
+    @VisibleForTesting
+    static String actionParams(int type, int undo, String channelId, String postId, String commentId) {
+        WebApi.Proto params = new WebApi.Proto().number(1, type).number(2, 7).string(3, commentId).number(6, 0);
+        if (undo >= 0) {
+            params.number(7, undo);
+        }
+        return WebApi.percentEncoded(params.number(10, 0).number(21, 1).string(22, postId).string(23, channelId).number(30, 1).base64Url());
+    }
+
+    /**
+     * The new comment. YouTube can say it is done without describing it: an item with no id then,
+     * never an error, or a retry would post it twice.
+     */
+    @VisibleForTesting
+    static CommentItem created(String json, String text) throws IOException, JSONException {
+        JSONObject answer = new JSONObject(json);
+        boolean done = checkDone(answer);
+        JSONObject renderer = find(answer, "commentRenderer", "commentId");
+        if (renderer == null && !done) {
+            throw new IOException("no comment in the answer");
+        }
+        return new Comment(renderer != null ? renderer : new JSONObject(), text);
+    }
+
+    /** Throws YouTube's refusal, in the service's form; false when the answer does not say. */
+    private static boolean checkDone(JSONObject answer) throws IOException {
+        JSONObject result = find(answer, "actionResult", "status");
+        if (result == null) {
+            return false;
+        }
+        String status = result.optString("status");
+        if (!status.equals("STATUS_SUCCEEDED")) {
+            String reason = Json.text(result, "feedbackText");
+            throw new IOException("ErrorResponse: " + (reason.isEmpty() ? status : reason));
+        }
+        return true;
+    }
+
+    /** The first object called {@code name}, however deep, that has a {@code key}. */
+    @Nullable
+    private static JSONObject find(@Nullable Object node, String name, String key) {
+        if (node instanceof JSONObject) {
+            JSONObject object = (JSONObject) node;
+            JSONObject named = object.optJSONObject(name);
+            if (named != null && named.has(key)) {
+                return named;
+            }
+            for (Iterator<String> names = object.keys(); names.hasNext(); ) {
+                JSONObject found = find(object.opt(names.next()), name, key);
+                if (found != null) {
+                    return found;
+                }
+            }
+        } else if (node instanceof JSONArray) {
+            JSONArray array = (JSONArray) node;
+            for (int i = 0; i < array.length(); i++) {
+                JSONObject found = find(array.opt(i), name, key);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static <T> Observable<T> unsupported() {
+        return Observable.error(new UnsupportedOperationException());
     }
 }

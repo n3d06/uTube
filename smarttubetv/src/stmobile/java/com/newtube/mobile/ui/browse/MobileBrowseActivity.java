@@ -1541,19 +1541,8 @@ public class MobileBrowseActivity extends MobileActivity
         MediaServiceManager.chooseChannelPresenter(this, channel);
     }
 
-    /**
-     * The page opens at once and loads in place, as from an avatar on the watch page.
-     * chooseChannelPresenter would do that only for a card with a video: for a bare channel it loads
-     * the rows first (~0.6 s with nothing on screen) to learn what kind of page to open, which an id
-     * already tells.
-     */
     private void openSubscribedChannel(com.newtube.mobile.ui.common.SubscribedChannels.Channel channel) {
-        Video video = channel.toVideo();
-        if (channel.id != null) {
-            com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter.instance(this).openChannel(video);
-        } else {
-            MediaServiceManager.chooseChannelPresenter(this, video);
-        }
+        com.newtube.mobile.ui.common.ChannelPages.open(this, channel.toVideo());
     }
 
     // ---------------------------------------------------------------------------------
@@ -2153,9 +2142,12 @@ public class MobileBrowseActivity extends MobileActivity
         mYouAccountSub.setText(text);
         mYouAccountSub.setContentDescription(handle + ", " + link);
         mYouAccountSub.setOnClickListener(v -> {
+            // Name and picture are known: the page's header has them from its first frame.
             Video channel = new Video();
             channel.channelId = handle;
-            MediaServiceManager.chooseChannelPresenter(this, channel);
+            channel.title = account.getName();
+            channel.cardImageUrl = account.getAvatarImageUrl();
+            com.newtube.mobile.ui.common.ChannelPages.open(this, channel);
         });
     }
 

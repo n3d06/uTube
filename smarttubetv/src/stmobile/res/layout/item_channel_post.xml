@@ -69,7 +69,7 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
-    <HorizontalScrollView
+    <com.newtube.mobile.ui.channel.PictureRow
         android:id="@+id/channel_post_images_scroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -85,7 +85,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal" />
 
-    </HorizontalScrollView>
+    </com.newtube.mobile.ui.channel.PictureRow>
 
     <LinearLayout
         android:id="@+id/channel_post_choices"

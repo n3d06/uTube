@@ -11,7 +11,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.snackbar.Snackbar;
@@ -22,7 +21,6 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.ChannelPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
-import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadFailure;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -88,11 +86,9 @@ public class MobileChannelActivity extends MobileActivity
 
     private ChannelPresenter mPresenter;
 
-    private RecyclerView mGrid;
-    private GridLayoutManager mLayoutManager;
-    private VideoCardAdapter mAdapter;
-    private TabLayout mTabs;
-    private com.newtube.mobile.ui.common.SkeletonView mListSkeleton;
+    private TabPages mPages;
+    /** Pull-to-refresh is on its way. */
+    private boolean mRefreshing;
     /** The presenter's loading state (showProgressBar). */
     private boolean mProgressShowing;
     private TextView mTitleView;
@@ -104,11 +100,6 @@ public class MobileChannelActivity extends MobileActivity
     private int mHeaderOffset;
     private MobileMiniPlayerController mMiniPlayer;
     private boolean mAnimateMiniFromPlayer;
-    private SwipeRefreshLayout mSwipe;
-    /** First page failed / came back empty (see {@link #showLoadFailure}). */
-    private PageLoadState mLoadState;
-    /** "Couldn't load more" row under the section whose next page failed. */
-    private LoadMoreFailureAdapter mLoadMoreFooter;
     /** Section whose next page failed; its scroll-end paging is suspended until Try again. */
     private int mLoadMoreFailedSectionId = -1;
     /** Section the last next-page request was made for (a failure is reported without it). */
@@ -146,11 +137,9 @@ public class MobileChannelActivity extends MobileActivity
     private final Map<Integer, Section> mSections = new LinkedHashMap<>();
     /** NEWTUBE(shorts): sections arrived but the Shorts filter left nothing of them (#63). */
     private boolean mShortsEmptied;
-    /** Group id of the section shown in the grid (its tab is selected). */
+    /** Group id of the section on screen (its tab is selected); -1 = a page of its own, before any. */
     private int mActiveSectionId = -1;
     private int mLastPaginationTriggerCount = -1;
-    /** Guards against the tab-selected listener reacting to programmatic tab sync. */
-    private boolean mSuppressTabCallback;
     /** NEWTUBE(shorts): onDestroy has begun - the presenter's teardown must not page on. */
     private boolean mTornDown;
 
@@ -170,9 +159,7 @@ public class MobileChannelActivity extends MobileActivity
             // channel window's generic alpha so the two motions do not stack.
             overridePendingTransition(0, 0);
         }
-        setupGrid();
-        setupTabs();
-        setupSwipeRefresh();
+        setupPages();
 
         mBackButton.setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
 
@@ -223,15 +210,18 @@ public class MobileChannelActivity extends MobileActivity
         mPosts.replace(new ArrayList<>());
         mSections.clear();
         mActiveSectionId = -1;
+        mPages.clear();
         mTabbed = mHeader.isShown();
         setPageShown(!mTabbed);
         if (!mTabbed) {
+            rebuildTabs();
             return;
         }
         // Nearly every channel has videos: they need not wait for the header to say so.
         Section videos = new Section(ChannelTabs.Tab.VIDEOS.id, getString(R.string.mobile_channel_tab_videos));
         mSections.put(videos.id, videos);
         mActiveSectionId = videos.id;
+        rebuildTabs();
         loadTab(videos);
         syncTabs();
     }
@@ -291,14 +281,10 @@ public class MobileChannelActivity extends MobileActivity
             section.title = tab.getValue();
             mSections.put(section.id, section);
         }
-        boolean moved = !mSections.containsKey(mActiveSectionId);
-        if (moved) {
+        if (!mSections.containsKey(mActiveSectionId)) {
             mActiveSectionId = mSections.keySet().iterator().next();
         }
         rebuildTabs();
-        if (moved) {
-            showActiveSection(true);
-        }
         loadActiveTab();
     }
 
@@ -309,12 +295,12 @@ public class MobileChannelActivity extends MobileActivity
         setPageShown(true);
         mSections.clear();
         mActiveSectionId = -1;
+        mPages.clear();
         rebuildTabs();
-        showActiveSection(true);
-        hideLoadState();
-        mSwipe.setRefreshing(false);
-        mListSkeleton.setRow(R.layout.item_mobile_skeleton_row);
-        mListSkeleton.setLoading(groups.isEmpty(), true, mGrid);
+        setRefreshing(false);
+        if (groups.isEmpty()) {
+            page().skeleton.show();
+        }
         for (VideoGroup group : groups) {
             update(group);
         }
@@ -324,11 +310,14 @@ public class MobileChannelActivity extends MobileActivity
     }
 
     private void loadActiveTab() {
-        Section active = mSections.get(mActiveSectionId);
-        if (active != null && !active.loaded && !active.loading && active.failure == -1) {
-            loadTab(active);
-        }
+        loadIfNew(mSections.get(mActiveSectionId));
         syncTabState();
+    }
+
+    private void loadIfNew(@Nullable Section section) {
+        if (section != null && !section.loaded && !section.loading && section.failure == -1) {
+            loadTab(section);
+        }
     }
 
     /** The tab's first page; the rows it has stay until the answer. */
@@ -340,6 +329,7 @@ public class MobileChannelActivity extends MobileActivity
         }
         section.loading = true;
         section.failure = -1;
+        syncTabState(section);
         if (tab == ChannelTabs.Tab.POSTS) {
             mTabRequests.add(ChannelPost.load(channelId, null).subscribe(page -> {
                 mPosts.replace(page.posts);
@@ -365,8 +355,8 @@ public class MobileChannelActivity extends MobileActivity
             mLoadMoreFailedSectionId = -1;
             syncLoadMoreFooter();
         }
-        mSwipe.setRefreshing(false);
-        syncTabState();
+        setRefreshing(false);
+        syncTabState(section);
         if (section.id == mActiveSectionId) {
             topUpActiveIfShort();
         }
@@ -375,13 +365,14 @@ public class MobileChannelActivity extends MobileActivity
     private void onTabFailed(Section section, Throwable error) {
         com.liskovsoft.sharedutils.mylogger.Log.e("ChannelTabs", section.title + ": " + error.getMessage());
         section.loading = false;
-        mSwipe.setRefreshing(false);
+        setRefreshing(false);
         int failure = LoadFailure.classify(this, error);
         if (isEmpty(section)) {
             section.failure = failure;
         } else if (section.id == mActiveSectionId) {
             showRefreshFailed(failure);
         }
+        syncTabState(section);
         syncTabs();
     }
 
@@ -392,21 +383,53 @@ public class MobileChannelActivity extends MobileActivity
     /** The skeleton, or the message, of the tab on screen. */
     private void syncTabState() {
         Section active = mSections.get(mActiveSectionId);
-        if (!mTabbed || active == null) {
+        if (active != null) {
+            syncTabState(active);
+        }
+    }
+
+    private void syncTabState(Section section) {
+        TabPages.Page page = mPages.find(section.id);
+        if (!mTabbed || page == null) {
             return;
         }
-        boolean empty = isEmpty(active);
-        mListSkeleton.setRow(active.id == ChannelTabs.Tab.POSTS.id
-                ? R.layout.item_mobile_skeleton_post : R.layout.item_mobile_skeleton_row);
-        mListSkeleton.setLoading(empty && active.loading && !mSwipe.isRefreshing(), !empty, mGrid);
-        if (empty && !active.loading && (active.loaded || active.failure != -1)) {
-            mAppBar.setExpanded(false, false); // room for the message
-            mGrid.setVisibility(View.GONE);
-            mLoadState.show(active.failure != -1 ? active.failure : LoadFailure.EMPTY);
+        boolean empty = isEmpty(section);
+        page.skeleton.setLoading(empty && section.loading && !page.swipe.isRefreshing(), !empty, page.grid);
+        if (empty && !section.loading && (section.loaded || section.failure != -1)) {
+            showMessage(page, section.failure != -1 ? section.failure : LoadFailure.EMPTY);
         } else {
-            hideLoadState();
+            hideMessage(page);
         }
         showPageWhenReady();
+    }
+
+    private void showMessage(TabPages.Page page, int state) {
+        if (page.id == mActiveSectionId) {
+            mAppBar.setExpanded(false, false); // room for the message
+        }
+        page.grid.setVisibility(View.GONE);
+        page.state.show(state);
+    }
+
+    private static void hideMessage(TabPages.Page page) {
+        page.state.hide();
+        page.grid.setVisibility(View.VISIBLE);
+    }
+
+    /** The page on screen. */
+    private TabPages.Page page() {
+        return mPages.get(mActiveSectionId);
+    }
+
+    private void setRefreshing(boolean refreshing) {
+        mRefreshing = refreshing;
+        if (refreshing) {
+            page().swipe.setRefreshing(true);
+        } else {
+            for (TabPages.Page page : mPages.all()) {
+                page.swipe.setRefreshing(false);
+            }
+        }
     }
 
     private void loadMorePosts(Section posts) {
@@ -437,7 +460,7 @@ public class MobileChannelActivity extends MobileActivity
         if (WatchActionFeedback.blockIfSignedOut(this, R.string.mobile_channel_post_sign_in_to_like)) {
             return;
         }
-        com.newtube.mobile.ui.common.Haptics.click(mGrid);
+        com.newtube.mobile.ui.common.Haptics.click(mPage);
         boolean liked = !post.liked;
         showPostLike(post, liked, CommentsPanel.countAfterLike(post.likes, liked));
         sendPostLike(post);
@@ -470,15 +493,18 @@ public class MobileChannelActivity extends MobileActivity
         mPosts.refreshLike(post);
     }
 
+    private final PostComments mPostComments = new PostComments();
+
     private void openPostComments(ChannelPost post) {
         if (mComments == null) {
             CommentsPanelLayout layout = findViewById(R.id.mobile_comments_panel);
             // Under the toolbar, so it reads as a sheet over the page.
             ((android.view.ViewGroup.MarginLayoutParams) layout.getSheet().getLayoutParams()).topMargin =
                     getResources().getDimensionPixelSize(R.dimen.mobile_title_bar_height);
-            mComments = new CommentsPanel(this, layout, mCommentsHost, new PostComments());
+            mComments = new CommentsPanel(this, layout, mCommentsHost, mPostComments);
             findViewById(R.id.comments_scrim).setOnClickListener(v -> mComments.close());
         }
+        mPostComments.setChannel(post.channelId);
         mComments.setSource(post.id, PostComments.key(post.channelId, post.id, false),
                 PostComments.key(post.channelId, post.id, true), post.comments);
         mComments.open();
@@ -497,9 +523,7 @@ public class MobileChannelActivity extends MobileActivity
 
         @Override
         public void onCommentAuthor(String channelId) {
-            Video channel = new Video();
-            channel.channelId = channelId;
-            MediaServiceManager.chooseChannelPresenter(MobileChannelActivity.this, channel);
+            com.newtube.mobile.ui.common.ChannelPages.open(MobileChannelActivity.this, channelId);
         }
 
         @Override
@@ -522,8 +546,9 @@ public class MobileChannelActivity extends MobileActivity
         }
         for (Section section : mSections.values()) {
             List<Video> changed = markWatched(section.videos);
-            if (section.id == mActiveSectionId && !changed.isEmpty()) {
-                mAdapter.refreshItems(changed);
+            TabPages.Page page = mPages.find(section.id);
+            if (page != null && !changed.isEmpty()) {
+                page.cards.refreshItems(changed);
             }
         }
     }
@@ -583,11 +608,6 @@ public class MobileChannelActivity extends MobileActivity
     }
 
     private void bindViews() {
-        mGrid = findViewById(R.id.mobile_channel_grid);
-        // NEWTUBE(mini-inset): the last row can scroll clear of the docked mini-player card.
-        com.newtube.mobile.ui.playback.MiniPlayerListInset.attach(findViewById(R.id.mobile_mini_player), mGrid);
-        mTabs = findViewById(R.id.mobile_channel_tabs);
-        mListSkeleton = findViewById(R.id.mobile_channel_list_loading);
         mTitleView = findViewById(R.id.mobile_channel_title);
         mAppBar = findViewById(R.id.mobile_channel_app_bar);
         mPage = findViewById(R.id.mobile_channel_page);
@@ -615,14 +635,9 @@ public class MobileChannelActivity extends MobileActivity
             syncToolbarTitle();
         });
         mBackButton = findViewById(R.id.mobile_channel_back);
-        mSwipe = findViewById(R.id.mobile_channel_swipe);
-        mLoadState = new PageLoadState(findViewById(R.id.mobile_page_load_state), this::retryFirstPage);
     }
 
-    private void setupGrid() {
-        mLayoutManager = new GridLayoutManager(this, computeSpanCount());
-        mAdapter = new VideoCardAdapter(this::onVideoClicked, this::onVideoLongClicked);
-        mAdapter.setRows();
+    private void setupPages() {
         mPosts = new ChannelPostsAdapter(this::onVideoClicked, new ChannelPostsAdapter.Listener() {
             @Override
             public void onLikeClicked(ChannelPost post) {
@@ -633,77 +648,103 @@ public class MobileChannelActivity extends MobileActivity
             public void onCommentsClicked(ChannelPost post) {
                 openPostComments(post);
             }
+
+            @Override
+            public void onImageClicked(ChannelPost post, int index) {
+                PostImageViewer.show(MobileChannelActivity.this, post.images, index);
+            }
         });
-        mLoadMoreFooter = new LoadMoreFailureAdapter(this::retryLoadMore);
+        mPages = new TabPages(findViewById(R.id.mobile_channel_pager), findViewById(R.id.mobile_channel_tabs),
+                new TabPages.Listener() {
+                    @Override
+                    public void onPageCreated(TabPages.Page page) {
+                        setupPage(page);
+                    }
+
+                    @Override
+                    public void onPageRevealed(int id) {
+                        if (mTabbed) {
+                            loadIfNew(mSections.get(id));
+                        }
+                    }
+
+                    @Override
+                    public void onPageSelected(int id) {
+                        onTabPicked(id);
+                    }
+
+                    @Override
+                    public void onTabTappedAgain() {
+                        page().grid.scrollToPosition(0);
+                    }
+                });
+        rebuildTabs();
+    }
+
+    private void setupPage(TabPages.Page page) {
+        page.layout = new GridLayoutManager(this, computeSpanCount());
+        page.cards = new VideoCardAdapter(this::onVideoClicked, this::onVideoLongClicked);
+        page.cards.setRows();
+        page.footer = new LoadMoreFailureAdapter(this::retryLoadMore);
+        page.state = new PageLoadState(page.root.findViewById(R.id.mobile_page_load_state), this::retryFirstPage);
+        // NEWTUBE(mini-inset): the last row can scroll clear of the docked mini-player card.
+        com.newtube.mobile.ui.playback.MiniPlayerListInset.attach(findViewById(R.id.mobile_mini_player), page.grid);
 
         // Channel rows (rare here) span the whole grid width in multi-column layouts, and so does
         // the "Couldn't load more" row after the cards.
-        mLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+        page.layout.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
-                return position >= mAdapter.getItemCount() || mAdapter.isFullSpan(position)
-                        ? mLayoutManager.getSpanCount() : 1;
+                return position >= page.cards.getItemCount() || page.cards.isFullSpan(position)
+                        ? page.layout.getSpanCount() : 1;
             }
         });
 
-        mGrid.setHasFixedSize(true);
-        mGrid.setItemViewCacheSize(8);
-        mGrid.setLayoutManager(mLayoutManager);
+        page.grid.setHasFixedSize(true);
+        page.grid.setItemViewCacheSize(8);
+        page.grid.setLayoutManager(page.layout);
         // Cards first, so grid positions below the footer are card positions.
-        mGrid.setAdapter(new ConcatAdapter(mAdapter, mPosts, mLoadMoreFooter));
+        if (mTabbed && page.id == ChannelTabs.Tab.POSTS.id) {
+            page.skeleton.setRow(R.layout.item_mobile_skeleton_post);
+            page.grid.setAdapter(new ConcatAdapter(page.cards, mPosts, page.footer));
+        } else {
+            page.grid.setAdapter(new ConcatAdapter(page.cards, page.footer));
+        }
         // Next cards' thumbnails decoded before they scroll in (no grey card + fade on a fling).
-        com.newtube.mobile.ui.common.FeedThumbnailPreloader.attach(mGrid, mAdapter);
-        mGrid.addOnScrollListener(new RecyclerView.OnScrollListener() {
+        com.newtube.mobile.ui.common.FeedThumbnailPreloader.attach(page.grid, page.cards);
+        page.grid.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 // dy == 0: a layout pass changed the visible range, not the user.
-                maybeTriggerPagination(dy != 0);
+                if (page.id == mActiveSectionId) {
+                    maybeTriggerPagination(dy != 0);
+                }
             }
         });
+        setupSwipeRefresh(page);
+        render(page.id);
+        Section section = mSections.get(page.id);
+        if (section != null) {
+            syncTabState(section);
+        }
     }
 
-    private void setupTabs() {
-        mTabs.addOnTabSelectedListener(new TabLayout.OnTabSelectedListener() {
-            @Override
-            public void onTabSelected(TabLayout.Tab tab) {
-                if (mSuppressTabCallback || !(tab.getTag() instanceof Integer)) {
-                    return;
-                }
-                mActiveSectionId = (Integer) tab.getTag();
-                mRestoreSectionTitle = null; // the user picked a tab; a refresh must not undo it
-                showActiveSection(true);
-                if (mTabbed) {
-                    loadActiveTab();
-                }
-                Section picked = mSections.get(mActiveSectionId);
-                if (picked != null) {
-                    picked.topUp.onUserAction(); // NEWTUBE(shorts)
-                    picked.topUp.onShown();
-                    topUpActiveIfShort();
-                }
-            }
-
-            @Override
-            public void onTabUnselected(TabLayout.Tab tab) { }
-
-            @Override
-            public void onTabReselected(TabLayout.Tab tab) {
-                mGrid.scrollToPosition(0);
-            }
-        });
-        TabSwipeLayout swipe = findViewById(R.id.mobile_channel_tab_swipe);
-        swipe.setListener(new TabSwipeLayout.Listener() {
-            @Override
-            public boolean hasTab(int step) {
-                int position = mTabs.getSelectedTabPosition();
-                return position >= 0 && mTabs.getTabAt(position + step) != null;
-            }
-
-            @Override
-            public void onTabSwiped(int step) {
-                mTabs.selectTab(mTabs.getTabAt(mTabs.getSelectedTabPosition() + step));
-            }
-        });
+    private void onTabPicked(int id) {
+        if (id == mActiveSectionId) {
+            return;
+        }
+        mActiveSectionId = id;
+        mLastPaginationTriggerCount = -1;
+        mRestoreSectionTitle = null; // the user picked a tab; a refresh must not undo it
+        if (mTabbed) {
+            loadActiveTab();
+        }
+        Section picked = mSections.get(id);
+        if (picked != null) {
+            picked.topUp.onUserAction(); // NEWTUBE(shorts)
+            picked.topUp.onShown();
+            topUpActiveIfShort();
+        }
     }
 
     private void onVideoClicked(Video video) {
@@ -721,22 +762,24 @@ public class MobileChannelActivity extends MobileActivity
         return true;
     }
 
-    private void setupSwipeRefresh() {
-        mSwipe.setColorSchemeColors(getResources().getColor(R.color.mobile_color_on_surface));
-        mSwipe.setProgressBackgroundColorSchemeColor(com.newtube.mobile.ui.common.ThemeMode.color(this, R.attr.newtubeColorSurface));
-        mSwipe.setOnRefreshListener(() -> {
+    private void setupSwipeRefresh(TabPages.Page page) {
+        page.swipe.setColorSchemeColors(getResources().getColor(R.color.mobile_color_on_surface));
+        page.swipe.setProgressBackgroundColorSchemeColor(com.newtube.mobile.ui.common.ThemeMode.color(this, R.attr.newtubeColorSurface));
+        page.swipe.setRefreshing(mRefreshing && page.id == mActiveSectionId);
+        page.swipe.setOnRefreshListener(() -> {
+            mRefreshing = true;
             boolean hasContent = hasContent();
             Section active = mSections.get(mActiveSectionId);
             if (mTabbed && active != null) {
                 loadTab(active);
-                mSwipe.setRefreshing(active.loading);
+                setRefreshing(active.loading);
                 return;
             }
             // The refresh rebuilds the tabs; land back on the one being read.
             mRestoreSectionTitle = hasContent && active != null ? active.title : null;
 
             if (mPresenter == null || !mPresenter.reload(hasContent)) {
-                mSwipe.setRefreshing(false);
+                setRefreshing(false);
             }
         });
     }
@@ -772,13 +815,15 @@ public class MobileChannelActivity extends MobileActivity
         }
 
         mPagingSectionId = active.id;
-        mLastPaginationTriggerCount = mAdapter.getItemCount();
+        mLastPaginationTriggerCount = page().cards.getItemCount();
         mPresenter.onScrollEnd(anchor);
     }
 
     /** The footer belongs to the section whose page failed; other tabs page normally. */
     private void syncLoadMoreFooter() {
-        mLoadMoreFooter.setFailed(mLoadMoreFailedSectionId != -1 && mLoadMoreFailedSectionId == mActiveSectionId);
+        for (TabPages.Page page : mPages.all()) {
+            page.footer.setFailed(mLoadMoreFailedSectionId != -1 && mLoadMoreFailedSectionId == page.id);
+        }
     }
 
     private boolean hasContent() {
@@ -791,15 +836,10 @@ public class MobileChannelActivity extends MobileActivity
         return false;
     }
 
-    private void hideLoadState() {
-        mLoadState.hide();
-        mGrid.setVisibility(View.VISIBLE);
-    }
-
     private void maybeTriggerPagination(boolean userScroll) {
         Section active = mSections.get(mActiveSectionId);
         if (mTabbed && active != null && active.id == ChannelTabs.Tab.POSTS.id) {
-            if (mPosts.hasPosts() && mLayoutManager.findLastVisibleItemPosition() >= mPosts.getItemCount() - 3) {
+            if (mPosts.hasPosts() && page().layout.findLastVisibleItemPosition() >= mPosts.getItemCount() - 3) {
                 loadMorePosts(active);
             }
             return;
@@ -814,8 +854,8 @@ public class MobileChannelActivity extends MobileActivity
             return;
         }
 
-        int lastVisible = mLayoutManager.findLastVisibleItemPosition();
-        int itemCount = mAdapter.getItemCount();
+        int lastVisible = page().layout.findLastVisibleItemPosition();
+        int itemCount = page().cards.getItemCount();
 
         if (lastVisible == RecyclerView.NO_POSITION || itemCount == 0) {
             return;
@@ -877,51 +917,29 @@ public class MobileChannelActivity extends MobileActivity
 
     /** Sync the TabLayout with the current sections (delivery order), keeping the selection. */
     private void rebuildTabs() {
-        mSuppressTabCallback = true;
-
-        // Add missing tabs / fix titles in place; section order only ever grows by append.
-        int index = 0;
+        Map<Integer, String> titles = new LinkedHashMap<>();
         for (Section section : mSections.values()) {
             String title = section.title != null && !section.title.isEmpty() ? section.title
                     : getString(ChannelTabShortcuts.isShortcutRow(section.videos) // NEWTUBE(#63)
                             ? R.string.mobile_channel_tab_more : R.string.mobile_channel_tab_videos);
-
-            TabLayout.Tab tab = index < mTabs.getTabCount() ? mTabs.getTabAt(index) : null;
-            if (tab == null) {
-                tab = mTabs.newTab();
-                mTabs.addTab(tab, false);
-            }
-            if (!(tab.getTag() instanceof Integer) || (Integer) tab.getTag() != section.id) {
-                tab.setTag(section.id);
-            }
-            if (!title.contentEquals(tab.getText() != null ? tab.getText() : "")) {
-                tab.setText(title);
-            }
-
-            if (section.id == mActiveSectionId && !tab.isSelected()) {
-                tab.select();
-            }
-            index++;
+            titles.put(section.id, title);
         }
-        while (mTabs.getTabCount() > mSections.size()) {
-            mTabs.removeTabAt(mTabs.getTabCount() - 1);
+        if (titles.isEmpty()) {
+            titles.put(-1, "");
         }
-
-        // Tab bar only earns its space with 2+ sections; a single section shows as a plain feed.
-        mTabs.setVisibility(mSections.size() > 1 ? View.VISIBLE : View.GONE);
-
-        mSuppressTabCallback = false;
+        mPages.setTabs(titles, mActiveSectionId);
     }
 
-    /** Push the active section's videos into the grid. */
-    private void showActiveSection(boolean scrollToTop) {
-        Section active = mSections.get(mActiveSectionId);
-        mLastPaginationTriggerCount = -1;
+    /** Push the section's videos into its list, if it has one yet. */
+    private void render(int id) {
+        if (id == mActiveSectionId) {
+            mLastPaginationTriggerCount = -1;
+        }
         syncLoadMoreFooter();
-        mPosts.setShown(mTabbed && active != null && active.id == ChannelTabs.Tab.POSTS.id);
-        mAdapter.submitList(active != null ? new ArrayList<>(active.videos) : new ArrayList<>());
-        if (scrollToTop) {
-            mGrid.scrollToPosition(0);
+        TabPages.Page page = mPages.find(id);
+        Section section = mSections.get(id);
+        if (page != null) {
+            page.cards.submitList(section != null ? new ArrayList<>(section.videos) : new ArrayList<>());
         }
     }
 
@@ -1018,9 +1036,10 @@ public class MobileChannelActivity extends MobileActivity
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
 
-        if (mLayoutManager != null) {
-            mLayoutManager.setSpanCount(
-                    com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(newConfig));
+        if (mPages != null) {
+            for (TabPages.Page page : mPages.all()) {
+                page.layout.setSpanCount(com.newtube.mobile.ui.common.MobileGrid.computeSpanCount(newConfig));
+            }
         }
     }
 
@@ -1088,7 +1107,9 @@ public class MobileChannelActivity extends MobileActivity
                     }
                     // NEWTUBE(#45): a SYNC item was mutated in place (Original titles, DeArrow),
                     // so submitList() sees the same objects and never rebinds - rebind it here.
-                    mAdapter.refreshItems(group.getVideos());
+                    for (TabPages.Page page : mPages.all()) {
+                        page.cards.refreshItems(group.getVideos());
+                    }
                     break;
                 case VideoGroup.ACTION_PREPEND:
                     if (section == null) {
@@ -1133,14 +1154,16 @@ public class MobileChannelActivity extends MobileActivity
                 mActiveSectionId = mSections.keySet().iterator().next();
             }
 
-            if (hasContent()) {
-                hideLoadState();
-            }
-
+            TabPages.Page blank = mPages.find(-1);
+            boolean waited = blank != null && blank.skeleton.isLoading();
             rebuildTabs();
-
-            if (id == mActiveSectionId) {
-                showActiveSection(false);
+            if (hasContent()) {
+                hideMessage(page());
+            }
+            render(id);
+            if (waited && id == mActiveSectionId) { // the blank page's skeleton fades over the first list
+                page().skeleton.show();
+                page().skeleton.setLoading(false, hasContent(), page().grid);
             }
         });
     }
@@ -1165,12 +1188,7 @@ public class MobileChannelActivity extends MobileActivity
     @Override
     public void setPosition(int index) {
         runOnUiThread(() -> {
-            if (index >= 0 && index < mTabs.getTabCount()) {
-                TabLayout.Tab tab = mTabs.getTabAt(index);
-                if (tab != null) {
-                    tab.select(); // routes through the listener -> shows that section
-                }
-            }
+            mPages.select(index, false); // comes back through onPageSelected
         });
     }
 
@@ -1183,18 +1201,13 @@ public class MobileChannelActivity extends MobileActivity
             mLastPaginationTriggerCount = -1;
             mLoadMoreFailedSectionId = -1;
             mPagingSectionId = -1;
-            if (!mSwipe.isRefreshing()) {
+            if (!mRefreshing) {
                 mRestoreSectionTitle = null; // only a refresh's own clear carries the tab over
                 mAppBar.setExpanded(true, false);
             }
-            mSuppressTabCallback = true;
-            mTabs.removeAllTabs();
-            mTabs.setVisibility(View.GONE);
-            mSuppressTabCallback = false;
-            syncLoadMoreFooter();
-            mAdapter.submitList(new ArrayList<>());
-            hideLoadState();
-            if (!mSwipe.isRefreshing()) {
+            mPages.clear();
+            rebuildTabs();
+            if (!mRefreshing) {
                 applyChannelTitle(); // NEWTUBE: another channel opened into this page
                 startTabs();
             }
@@ -1216,17 +1229,17 @@ public class MobileChannelActivity extends MobileActivity
             // Pull-to-refresh draws its own spinner over the rows; the skeleton is for an empty list.
             mProgressShowing = show;
             if (show) {
-                mListSkeleton.setLoading(!hasContent() && !mSwipe.isRefreshing(), hasContent(), mGrid);
+                page().skeleton.setLoading(!hasContent() && !mRefreshing, hasContent(), page().grid);
             } else {
                 // "Done" comes just before the rows: decided once they are in.
-                mListSkeleton.post(() -> {
-                    if (!mProgressShowing) {
-                        mListSkeleton.setLoading(false, hasContent(), mGrid);
+                mPage.post(() -> {
+                    if (!mProgressShowing && !mTabbed) {
+                        page().skeleton.setLoading(false, hasContent(), page().grid);
                     }
                 });
             }
             if (!show) {
-                mSwipe.setRefreshing(false);
+                setRefreshing(false);
                 showEmptyIfShortsLeftNothing();
             }
         });
@@ -1238,10 +1251,8 @@ public class MobileChannelActivity extends MobileActivity
      * (#63). ShortsFilter drops the tiles that lead to a Shorts list; this is the safety net.
      */
     private void showEmptyIfShortsLeftNothing() {
-        if (mShortsEmptied && !hasContent() && !mLoadState.isShowing()) {
-            mAppBar.setExpanded(false, false); // room for the message
-            mGrid.setVisibility(View.GONE);
-            mLoadState.show(LoadFailure.EMPTY);
+        if (mShortsEmptied && !hasContent() && !page().state.isShowing()) {
+            showMessage(page(), LoadFailure.EMPTY);
         }
     }
 
@@ -1258,8 +1269,8 @@ public class MobileChannelActivity extends MobileActivity
                 mTvFailure = state;
                 return;
             }
-            mSwipe.setRefreshing(false);
-            mListSkeleton.setLoading(false, hasContent(), mGrid);
+            setRefreshing(false);
+            page().skeleton.setLoading(false, hasContent(), page().grid);
             mRestoreSectionTitle = null;
 
             if (hasContent()) {
@@ -1269,9 +1280,7 @@ public class MobileChannelActivity extends MobileActivity
                 return;
             }
 
-            mAppBar.setExpanded(false, false); // room for the message
-            mGrid.setVisibility(View.GONE);
-            mLoadState.show(state);
+            showMessage(page(), state);
         });
     }
 

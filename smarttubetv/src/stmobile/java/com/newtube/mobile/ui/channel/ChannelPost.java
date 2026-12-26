@@ -57,8 +57,13 @@ final class ChannelPost {
     final List<Image> images = new ArrayList<>();
     /** The video or playlist the post shows. */
     @Nullable Video video;
-    /** A poll's or a quiz's answers; voting needs the website. */
+    /** A poll's answers (voting needs the website) or a quiz's. */
     final List<String> choices = new ArrayList<>();
+    /** The quiz's right answer; -1 for a poll. */
+    int correct = -1;
+    /** The quiz's answer the person tapped; -1 before. Not sent. */
+    int answered = -1;
+    String explanation = "";
     String votes = "";
     /** By the account ({@link PostLikes}): the page itself is read without it. */
     boolean liked;
@@ -142,7 +147,12 @@ final class ChannelPost {
         poll = poll != null ? poll : Json.at(attachment, "quizRenderer");
         JSONArray choices = Json.array(poll, "choices");
         for (int i = 0; i < choices.length(); i++) {
-            post.choices.add(Json.text(choices.optJSONObject(i), "text"));
+            JSONObject choice = choices.optJSONObject(i);
+            post.choices.add(Json.text(choice, "text"));
+            if (choice != null && choice.optBoolean("isCorrect")) {
+                post.correct = i;
+                post.explanation = Json.text(choice, "explanation");
+            }
         }
         post.votes = Json.text(poll, "totalVotes");
         post.video = video(Json.at(attachment, "videoRenderer"));
@@ -168,7 +178,14 @@ final class ChannelPost {
         ChannelPost post = original != null ? read(original) : new ChannelPost();
         SpannableStringBuilder text = new SpannableStringBuilder(text(json, "content"));
         if (original != null) {
-            text.append(text.length() > 0 ? "\n\n" : "").append(post.author).append("\n").append(post.text);
+            text.append(text.length() > 0 ? "\n\n" : "");
+            int start = text.length();
+            text.append(post.author);
+            if (!post.channelId.isEmpty() && text.length() > start) {
+                text.setSpan(new Link("https://www.youtube.com/channel/" + post.channelId), start, text.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            text.append("\n").append(post.text);
         }
         readOwner(post, json, "endpoint");
         post.text = text;

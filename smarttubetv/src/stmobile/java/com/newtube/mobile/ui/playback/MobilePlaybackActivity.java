@@ -7759,10 +7759,8 @@ public class MobilePlaybackActivity extends MobileActivity
         public void onCommentAuthor(String channelId) {
             // #190: the same route as the watch page's channel row (openCurrentChannel); the
             // "@handle" id resolves like a youtube.com/@handle link.
-            Video channel = new Video();
-            channel.channelId = channelId;
             MiniPlayerBridge.prepareNavigation(MobilePlaybackActivity.this);
-            MediaServiceManager.chooseChannelPresenter(MobilePlaybackActivity.this, channel);
+            com.newtube.mobile.ui.common.ChannelPages.open(MobilePlaybackActivity.this, channelId);
         }
 
         @Override

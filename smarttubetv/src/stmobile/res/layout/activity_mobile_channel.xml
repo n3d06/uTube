@@ -104,42 +104,11 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <com.newtube.mobile.ui.channel.TabSwipeLayout
-        android:id="@+id/mobile_channel_tab_swipe"
+    <androidx.viewpager2.widget.ViewPager2
+        android:id="@+id/mobile_channel_pager"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <!-- Pull-to-refresh reloads the channel (ChannelPresenter.reload), like Home; the rows on
-             screen stay until fresh ones land. Also the retry gesture over the failure state,
-             which doesn't consume touches. -->
-        <com.newtube.mobile.ui.common.HapticSwipeRefreshLayout
-            android:id="@+id/mobile_channel_swipe"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/mobile_channel_grid"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:paddingBottom="@dimen/mobile_card_spacing"
-                android:scrollbars="none"
-                tools:listitem="@layout/item_video_card" />
-
-        </com.newtube.mobile.ui.common.HapticSwipeRefreshLayout>
-
-        <!-- First page failed / came back empty: message + Try again (PageLoadState). -->
-        <include layout="@layout/mobile_page_load_state" />
-
-        <com.newtube.mobile.ui.common.SkeletonView
-            android:id="@+id/mobile_channel_list_loading"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="?attr/newtubeColorBackground"
-            app:skeletonRow="@layout/item_mobile_skeleton_row" />
-
-    </com.newtube.mobile.ui.channel.TabSwipeLayout>
+        app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 

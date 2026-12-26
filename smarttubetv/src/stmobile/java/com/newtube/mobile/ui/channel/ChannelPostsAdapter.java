@@ -34,6 +34,7 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
     interface Listener {
         void onLikeClicked(ChannelPost post);
         void onCommentsClicked(ChannelPost post);
+        void onImageClicked(ChannelPost post, int index);
     }
 
     private static final Object PAYLOAD_LIKE = new Object();
@@ -42,7 +43,6 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
     private final VideoCardAdapter.OnVideoClickListener mOnVideo;
     private final List<ChannelPost> mPosts = new ArrayList<>();
     private final Set<ChannelPost> mUnfolded = new HashSet<>();
-    private boolean mShown;
 
     ChannelPostsAdapter(VideoCardAdapter.OnVideoClickListener onVideo, Listener listener) {
         mOnVideo = onVideo;
@@ -51,17 +51,6 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
 
     boolean hasPosts() {
         return !mPosts.isEmpty();
-    }
-
-    void setShown(boolean shown) {
-        if (mShown != shown) {
-            mShown = shown;
-            if (shown) {
-                notifyItemRangeInserted(0, mPosts.size());
-            } else {
-                notifyItemRangeRemoved(0, mPosts.size());
-            }
-        }
     }
 
     void replace(List<ChannelPost> posts) {
@@ -75,15 +64,13 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
     void add(List<ChannelPost> posts) {
         int start = mPosts.size();
         mPosts.addAll(posts);
-        if (mShown) {
-            notifyItemRangeInserted(start, posts.size());
-        }
+        notifyItemRangeInserted(start, posts.size());
     }
 
     /** The like of one post changed. */
     void refreshLike(ChannelPost post) {
         int position = mPosts.indexOf(post);
-        if (mShown && position >= 0) {
+        if (position >= 0) {
             notifyItemChanged(position, PAYLOAD_LIKE);
         }
     }
@@ -100,7 +87,7 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
 
     @Override
     public int getItemCount() {
-        return mShown ? mPosts.size() : 0;
+        return mPosts.size();
     }
 
     @NonNull
@@ -138,6 +125,7 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
         private final View mCounts = itemView.findViewById(R.id.channel_post_counts);
         private final TextView mLikes = itemView.findViewById(R.id.channel_post_likes);
         private final TextView mComments = itemView.findViewById(R.id.channel_post_comments);
+        private final View.OnClickListener mUnfold;
         private ChannelPost mPost;
 
         Holder(View view) {
@@ -148,6 +136,7 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
                 bindText();
             };
             mMore.setOnClickListener(unfold);
+            mUnfold = unfold;
             mLikes.setOnClickListener(v -> mListener.onLikeClicked(mPost));
             mComments.setOnClickListener(v -> mListener.onCommentsClicked(mPost));
             itemView.findViewById(R.id.channel_post_share).setOnClickListener(v ->
@@ -164,15 +153,7 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
             bindText();
             bindImages();
 
-            mChoices.removeAllViews();
-            for (String choice : post.choices) {
-                TextView row = (TextView) LayoutInflater.from(itemView.getContext())
-                        .inflate(R.layout.item_channel_post_choice, mChoices, false);
-                row.setText(choice);
-                mChoices.addView(row);
-            }
-            mVotes.setText(post.votes);
-            mVotes.setVisibility(post.votes.isEmpty() ? View.GONE : View.VISIBLE);
+            bindChoices();
 
             mVideoRow.setVisibility(post.video != null ? View.VISIBLE : View.GONE);
             if (post.video != null) {
@@ -199,12 +180,53 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
             mLikes.setContentDescription(context.getString(R.string.mobile_channel_post_like) + " " + mPost.likes);
         }
 
+        /** A quiz is answered in place: YouTube tells the right answer beforehand. A poll's vote needs the website. */
+        private void bindChoices() {
+            ChannelPost post = mPost;
+            Context context = itemView.getContext();
+            boolean answered = post.answered >= 0;
+            mChoices.removeAllViews();
+            for (int i = 0; i < post.choices.size(); i++) {
+                int index = i;
+                TextView row = (TextView) LayoutInflater.from(context)
+                        .inflate(R.layout.item_channel_post_choice, mChoices, false);
+                row.setText(post.choices.get(i));
+                if (answered) {
+                    boolean right = i == post.correct;
+                    boolean wrong = i == post.answered && !right;
+                    int color = ContextCompat.getColor(context, right || wrong
+                            ? R.color.mobile_color_on_surface : R.color.mobile_color_on_surface_secondary);
+                    row.setTextColor(color);
+                    row.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                            right ? R.drawable.ic_mobile_check : wrong ? R.drawable.ic_sheet_close : 0, 0);
+                    TextViewCompat.setCompoundDrawableTintList(row, ColorStateList.valueOf(color));
+                    if (right || wrong) {
+                        row.setContentDescription(post.choices.get(i) + ", " + context.getString(right
+                                ? R.string.mobile_channel_quiz_right : R.string.mobile_channel_quiz_wrong));
+                    }
+                } else if (post.correct >= 0) {
+                    row.setOnClickListener(v -> {
+                        post.answered = index;
+                        bindChoices();
+                    });
+                } else if (!post.id.isEmpty()) {
+                    row.setOnClickListener(v -> Links.openInBrowser(context, "https://www.youtube.com/post/" + post.id));
+                }
+                mChoices.addView(row);
+            }
+            String note = answered && !post.explanation.isEmpty() ? post.explanation : post.votes;
+            mVotes.setText(note);
+            mVotes.setVisibility(note.isEmpty() ? View.GONE : View.VISIBLE);
+        }
+
         /** Links work once the whole text shows: a movement method would undo the cut. */
         private void bindText() {
             ChannelPost post = mPost;
             boolean unfolded = mUnfolded.contains(post);
             mMore.setVisibility(View.GONE);
             mText.setMovementMethod(null);
+            mText.setOnClickListener(null);
+            mText.setClickable(false);
             mText.setMaxLines(unfolded ? Integer.MAX_VALUE : FOLDED_LINES);
             mText.setEllipsize(unfolded ? null : TextUtils.TruncateAt.END);
             if (unfolded) {
@@ -218,6 +240,7 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
                 int lines = mText.getLayout().getLineCount();
                 if (lines > FOLDED_LINES || lines > 0 && mText.getLayout().getEllipsisCount(lines - 1) > 0) {
                     mMore.setVisibility(View.VISIBLE);
+                    mText.setOnClickListener(mUnfold);
                 } else {
                     mText.setMovementMethod(LinkMovementMethod.getInstance());
                 }
@@ -252,6 +275,9 @@ final class ChannelPostsAdapter extends RecyclerView.Adapter<ChannelPostsAdapter
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(width, height);
                 params.setMarginEnd(i < count - 1 ? gap : 0);
                 mImages.addView(view, params);
+                int index = i;
+                view.setOnClickListener(v -> mListener.onImageClicked(mPost, index));
+                view.setContentDescription(itemView.getContext().getString(R.string.mobile_channel_post_image));
                 Glide.with(itemView.getContext()).load(image.url).override(width, height).centerCrop().into(view);
             }
         }

@@ -40,6 +40,49 @@ public class PostCommentsTest {
                 PostLikes.action(CHANNEL, post, false));
     }
 
+    /** The bytes of youtube-community-tab's post.py and comment.py. */
+    @Test
+    public void buildsTheParamsOfWritingAndDeleting() throws Exception {
+        String post = "UgkxQcVCKY0ZQdW5X3nSh1dDorbMimfKmfNI";
+        assertEquals("*\2\b\0P\1\u00a2\1$" + post + "\u00aa\1\30" + CHANNEL,
+                decoded(PostComments.createParams(CHANNEL, post, null)));
+        assertEquals("\"\3abc*\2\b\0P\1\u00a2\1$" + post + "\u00aa\1\30" + CHANNEL,
+                decoded(PostComments.createParams(CHANNEL, post, "abc")));
+        assertEquals("\b\5\20\7\32\3abc0\08\1P\0\u00a8\1\1\u00b2\1$" + post + "\u00ba\1\30" + CHANNEL + "\u00f0\1\1",
+                decoded(PostComments.actionParams(5, 1, CHANNEL, post, "abc")));
+        assertEquals("\b\6\20\7\32\3abc0\0P\0\u00a8\1\1\u00b2\1$" + post + "\u00ba\1\30" + CHANNEL + "\u00f0\1\1",
+                decoded(PostComments.actionParams(6, -1, CHANNEL, post, "abc")));
+    }
+
+    private static String decoded(String params) throws Exception {
+        return new String(java.util.Base64.getUrlDecoder().decode(java.net.URLDecoder.decode(params, "UTF-8")),
+                java.nio.charset.StandardCharsets.ISO_8859_1);
+    }
+
+    @Test
+    public void readsAWrittenComment() throws Exception {
+        CommentItem item = PostComments.created("{\"actionResult\":{\"status\":\"STATUS_SUCCEEDED\"},\"actions\":[{\"x\":"
+                + "{\"commentRenderer\":{\"trackingParams\":\"t\"}}},{\"y\":{\"commentRenderer\":{\"commentId\":\"c1\","
+                + "\"authorText\":{\"simpleText\":\"@me\"},\"authorThumbnail\":{\"thumbnails\":[{\"url\":\"p\"}]}}}}]}", "Hi");
+        assertEquals("c1", item.getId());
+        assertEquals("Hi", item.getMessage());
+        assertEquals("@me", item.getAuthorName());
+        assertEquals("p", item.getAuthorPhoto());
+        // done, but not described: no id, and no error that would have it posted twice
+        assertNull(PostComments.created("{\"actionResult\":{\"status\":\"STATUS_SUCCEEDED\"}}", "Hi").getId());
+    }
+
+    @Test
+    public void aRefusedCommentGivesTheReason() throws Exception {
+        try {
+            PostComments.created("{\"actionResult\":{\"status\":\"STATUS_FAILED\",\"feedbackText\":"
+                    + "{\"runs\":[{\"text\":\"Comment failed to post\"}]}}}", "Hi");
+            org.junit.Assert.fail();
+        } catch (java.io.IOException e) {
+            assertEquals("ErrorResponse: Comment failed to post", e.getMessage());
+        }
+    }
+
     @Test
     public void findsTheLikedPosts() throws Exception {
         assertEquals(Collections.singleton("b"), PostLikes.parse("{\"contents\":{\"tvBrowseRenderer\":{\"content\":"

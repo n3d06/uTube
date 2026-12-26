@@ -439,5 +439,8 @@
     <string name="mobile_channel_bell_none">Ninguna</string>
     <string name="mobile_channel_bell_failed">No se han podido cargar las notificaciones de este canal</string>
     <string name="mobile_channel_post_like">Me gusta la publicación</string>
+    <string name="mobile_channel_quiz_right">Respuesta correcta</string>
+    <string name="mobile_channel_quiz_wrong">Respuesta incorrecta</string>
+    <string name="mobile_channel_post_image">Imagen, abrir a pantalla completa</string>
     <string name="mobile_channel_post_sign_in_to_like">Inicia sesión para dar me gusta a las publicaciones</string>
 </resources>

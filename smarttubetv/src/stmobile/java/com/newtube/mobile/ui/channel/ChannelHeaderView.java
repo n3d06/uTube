@@ -92,6 +92,7 @@ final class ChannelHeaderView {
         mBell = root.findViewById(R.id.channel_header_bell);
         mChevron = root.findViewById(R.id.channel_header_chevron);
         mAbout.setOnClickListener(v -> openAbout());
+        root.findViewById(R.id.channel_header_names).setOnClickListener(v -> openAbout());
         mSubscribe.setOnClickListener(v -> onSubscribeTapped());
         mBellSheet = new ChannelBellSheet(activity, new ChannelBellSheet.Listener() {
             @Override

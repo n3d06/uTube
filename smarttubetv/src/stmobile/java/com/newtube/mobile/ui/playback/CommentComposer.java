@@ -50,6 +50,10 @@ final class CommentComposer {
     /** YouTube's limit for a comment. */
     private static final int MAX_LENGTH = 10_000;
     private static final long FADE_MS = 100;
+    /** The bar shows once the keyboard has lifted it this far, and is gone by the time it is back down. */
+    private static final int FADE_LIFT_DP = 96;
+    /** No keyboard by then (a hardware one is connected): the bar shows at the bottom. */
+    private static final long NO_KEYBOARD_MS = 400;
     /** Longer than any keyboard takes to go: the composer closes even if it never says so. */
     private static final long LEAVE_TIMEOUT_MS = 450;
 
@@ -78,7 +82,10 @@ final class CommentComposer {
     private boolean mSending;
     private boolean mPosted;
     private boolean mClosedReported;
-    private boolean mImeAnimating;
+    /** The keyboard's running animation; a newer one (closed while still opening) replaces it. */
+    @Nullable
+    private WindowInsetsAnimationCompat mImeAnimation;
+    private final float mFadeLift;
 
     CommentComposer(Activity activity, int hint, @Nullable CharSequence text, @Nullable String prefill,
                     @Nullable String avatarUrl, Callback callback) {
@@ -104,6 +111,7 @@ final class CommentComposer {
         mSend = mRoot.findViewById(R.id.comment_composer_send);
         mProgress = mRoot.findViewById(R.id.comment_composer_progress);
         mBottomPadding = mRoot.getPaddingBottom();
+        mFadeLift = FADE_LIFT_DP * context.getResources().getDisplayMetrics().density;
 
         CommentsAdapter.loadAvatar(mRoot.findViewById(R.id.comment_composer_avatar), avatarUrl,
                 context.getResources().getDimensionPixelSize(R.dimen.mobile_comment_avatar));
@@ -156,9 +164,16 @@ final class CommentComposer {
     }
 
     void show() {
+        // Shown by the keyboard's own rise (applyInsets): standing at the bottom until it came, the
+        // bar was seen twice. Focused first, so the keyboard comes with the window, not after it.
         mRoot.setAlpha(0f);
+        mInput.requestFocus();
         mDialog.show();
-        mRoot.animate().alpha(1f).setDuration(FADE_MS);
+        mRoot.postDelayed(() -> {
+            if (!mImeShown && mImeAnimation == null && !mLeaving) {
+                mRoot.animate().alpha(1f).setDuration(FADE_MS);
+            }
+        }, NO_KEYBOARD_MS);
     }
 
     private void cancel() {
@@ -174,7 +189,7 @@ final class CommentComposer {
         }
         mLeaving = true;
         Window window = mDialog.getWindow();
-        if (mImeShown && window != null) {
+        if ((mImeShown || mImeAnimation != null) && window != null) {
             WindowCompat.getInsetsController(window, mInput).hide(WindowInsetsCompat.Type.ime());
             mRoot.postDelayed(this::fadeOut, LEAVE_TIMEOUT_MS);
         } else {
@@ -183,11 +198,17 @@ final class CommentComposer {
     }
 
     private void fadeOut() {
-        mRoot.animate().alpha(0f).setDuration(FADE_MS).withEndAction(() -> {
-            if (mDialog.isShowing()) {
-                mDialog.dismiss();
-            }
-        });
+        if (mRoot.getAlpha() == 0f) { // it went with the keyboard
+            close();
+        } else {
+            mRoot.animate().alpha(0f).setDuration(FADE_MS).withEndAction(this::close);
+        }
+    }
+
+    private void close() {
+        if (mDialog.isShowing()) {
+            mDialog.dismiss();
+        }
     }
 
     boolean isShowing() {
@@ -261,7 +282,7 @@ final class CommentComposer {
     /** The bar rides the keyboard; once that has gone, however it went, the composer goes too. */
     private void installImeInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(mRoot, (v, insets) -> {
-            if (!mImeAnimating) {
+            if (mImeAnimation == null) {
                 applyInsets(insets);
             }
             return WindowInsetsCompat.CONSUMED;
@@ -271,7 +292,7 @@ final class CommentComposer {
                     @Override
                     public void onPrepare(@NonNull WindowInsetsAnimationCompat animation) {
                         if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
-                            mImeAnimating = true;
+                            mImeAnimation = animation;
                         }
                     }
 
@@ -279,7 +300,7 @@ final class CommentComposer {
                     @Override
                     public WindowInsetsCompat onProgress(@NonNull WindowInsetsCompat insets,
                                                          @NonNull List<WindowInsetsAnimationCompat> running) {
-                        if (mImeAnimating) {
+                        if (mImeAnimation != null) {
                             applyInsets(insets);
                         }
                         return insets;
@@ -287,8 +308,8 @@ final class CommentComposer {
 
                     @Override
                     public void onEnd(@NonNull WindowInsetsAnimationCompat animation) {
-                        if ((animation.getTypeMask() & WindowInsetsCompat.Type.ime()) != 0) {
-                            mImeAnimating = false;
+                        if (animation == mImeAnimation) {
+                            mImeAnimation = null;
                             WindowInsetsCompat now = ViewCompat.getRootWindowInsets(mRoot);
                             if (now != null) {
                                 applyInsets(now);
@@ -305,15 +326,23 @@ final class CommentComposer {
             mRoot.setPadding(mRoot.getPaddingLeft(), mRoot.getPaddingTop(), mRoot.getPaddingRight(), mBottomPadding + bars);
         }
         // Moved, not padded: no layout on every frame.
-        mRoot.setTranslationY(-Math.max(0, ime - bars));
-        if (!mImeAnimating) {
-            boolean shown = insets.isVisible(WindowInsetsCompat.Type.ime());
-            boolean gone = mImeShown && !shown;
-            mImeShown = shown;
-            if (gone && !mSending) {
-                mLeaving = true;
-                fadeOut();
+        int lift = Math.max(0, ime - bars);
+        mRoot.setTranslationY(-lift);
+        if (mImeAnimation != null) {
+            // While a post is on its way the bar stays, with or without the keyboard.
+            if (!mSending || mLeaving) {
+                mRoot.setAlpha(Math.min(1f, lift / mFadeLift));
             }
+            return;
+        }
+        boolean shown = insets.isVisible(WindowInsetsCompat.Type.ime());
+        boolean gone = mImeShown && !shown;
+        mImeShown = shown;
+        if (shown) {
+            mRoot.setAlpha(1f); // also a floating keyboard, which lifts nothing
+        } else if (mLeaving || gone && !mSending) {
+            mLeaving = true;
+            fadeOut();
         }
     }
 }

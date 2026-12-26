@@ -150,8 +150,6 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private static final long ID_SKELETON_BASE = -100;
 
     private final Listener mListener;
-    /** Likes only show their count, and nothing can be answered. */
-    private final boolean mReadOnly;
     @Nullable
     private Entry mParent;
     @Nullable
@@ -162,9 +160,8 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     @Nullable
     private String mCreatorHandle;
 
-    CommentsAdapter(Listener listener, boolean readOnly) {
+    CommentsAdapter(Listener listener) {
         mListener = listener;
-        mReadOnly = readOnly;
         setHasStableIds(true);
     }
 
@@ -379,7 +376,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             }
             default:
                 return new CommentVH(inflater.inflate(R.layout.item_mobile_comment, parent, false),
-                        viewType == TYPE_PARENT, mReadOnly, mListener);
+                        viewType == TYPE_PARENT, mListener);
         }
     }
 
@@ -448,7 +445,6 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         private static final long COUNT_ROLL_MS = 200;
 
         private final boolean mIsParent;
-        private final boolean mReadOnly;
         private final Listener mListener;
         private final ImageView mAvatar;
         private final View mPinned;
@@ -472,10 +468,9 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         @Nullable
         private Animator mLikeAnimator;
 
-        CommentVH(@NonNull View itemView, boolean isParent, boolean readOnly, Listener listener) {
+        CommentVH(@NonNull View itemView, boolean isParent, Listener listener) {
             super(itemView);
             mIsParent = isParent;
-            mReadOnly = readOnly;
             mListener = listener;
             Context context = itemView.getContext();
             mAvatar = itemView.findViewById(R.id.comment_avatar);
@@ -510,18 +505,13 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mListener.onLikeClicked(mEntry);
                 }
             });
-            if (readOnly) {
-                mLike.setOnClickListener(null);
-                mLike.setClickable(false);
-                mLike.setFocusable(false);
-            }
             mReplies.setOnClickListener(v -> {
                 if (mEntry != null) {
                     mListener.onRepliesClicked(mEntry);
                 }
             });
             // The replies page's own comment is answered from the "Add a reply…" field.
-            mReply.setVisibility(isParent || readOnly ? View.GONE : View.VISIBLE);
+            mReply.setVisibility(isParent ? View.GONE : View.VISIBLE);
             mReply.setOnClickListener(v -> {
                 if (mEntry != null) {
                     mListener.onReplyClicked(mEntry);
@@ -600,7 +590,7 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
             String count = entry.likeCount;
             mLike.setSelected(entry.liked);
             mLike.setContentDescription(TextUtils.isEmpty(count)
-                    ? mReadOnly ? null : context.getString(R.string.mobile_comments_like)
+                    ? context.getString(R.string.mobile_comments_like)
                     : context.getString(R.string.mobile_comment_likes, count));
             ViewCompat.setStateDescription(mLike, entry.liked ? context.getString(R.string.mobile_comments_liked) : null);
 
@@ -747,11 +737,9 @@ final class CommentsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     return;
                 }
                 Context context = host.getContext();
-                if (!mReadOnly) {
-                    info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.comment_like,
-                            context.getString(entry.liked ? R.string.mobile_comments_unlike : R.string.mobile_comments_like)));
-                }
-                if (!mIsParent && !mReadOnly) {
+                info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.comment_like,
+                        context.getString(entry.liked ? R.string.mobile_comments_unlike : R.string.mobile_comments_like)));
+                if (!mIsParent) {
                     info.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.comment_reply,
                             context.getString(R.string.mobile_comments_reply)));
                 }

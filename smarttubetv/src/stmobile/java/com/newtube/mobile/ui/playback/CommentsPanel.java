@@ -150,8 +150,9 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
     private final Host mHost;
     @Nullable
     private final CommentsService mService;
-    /** Another page's comments (a channel's post): read, not liked, written or deleted. */
-    private final boolean mReadOnly;
+    /** Where a channel's post has its comments; null for a video's. */
+    @Nullable
+    private final PostCommentsService mPostService;
     private final CommentsPanelLayout mLayout;
     private final View mTitles;
     private final View mTitleList;
@@ -261,15 +262,15 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         this(activity, layout, host, null);
     }
 
-    /** {@code readOnlyService}: where the comments come from when they can only be read; null = the videos' own. */
+    /** {@code postService}: where the comments of a channel's post come from; null = the videos' own. */
     public CommentsPanel(FragmentActivity activity, CommentsPanelLayout layout, Host host,
-                         @Nullable CommentsService readOnlyService) {
-        mReadOnly = readOnlyService != null;
+                         @Nullable PostCommentsService postService) {
+        mPostService = postService;
         mActivity = activity;
         mHost = host;
         mLayout = layout;
         mDensity = activity.getResources().getDisplayMetrics().density;
-        CommentsService service = readOnlyService;
+        CommentsService service = postService;
         if (service == null) {
             try {
                 service = YouTubeServiceManager.instance().getCommentsService();
@@ -301,9 +302,8 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
         iconParams.width = iconParams.height = Math.round(64 * mDensity);
         stateIcon.setLayoutParams(iconParams);
 
-        mListAdapter = new CommentsAdapter(this, mReadOnly);
-        mRepliesAdapter = new CommentsAdapter(this, mReadOnly);
-        layout.findViewById(R.id.comments_compose).setVisibility(mReadOnly ? View.GONE : View.VISIBLE);
+        mListAdapter = new CommentsAdapter(this);
+        mRepliesAdapter = new CommentsAdapter(this);
         View composeRow = layout.findViewById(R.id.comments_compose_row);
         mComposeField = layout.findViewById(R.id.comments_compose_field);
         composeRow.setOnClickListener(v -> onComposeClicked());
@@ -1298,19 +1298,35 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
 
     @Override
     public void onLikeClicked(CommentsAdapter.Entry entry) {
-        if (mReadOnly || WatchActionFeedback.blockIfSignedOut(mActivity, R.string.mobile_comments_sign_in_to_like)) {
+        if (WatchActionFeedback.blockIfSignedOut(mActivity, R.string.mobile_comments_sign_in_to_like)) {
             return;
         }
         // NEWTUBE(haptics): the like takes effect - the watch page's like clicks the same way.
         com.newtube.mobile.ui.common.Haptics.click(mActivity.getWindow().getDecorView());
         boolean liked = !entry.liked;
-        entry.liked = liked;
-        entry.likeCount = countAfterLike(entry.likeCount, liked);
-        notifyEntry(entry, CommentsAdapter.PAYLOAD_LIKE);
+        showLike(entry, liked);
+        String commentId = entry.item.getId();
+        if (mPostService != null) {
+            if (mVideoId != null && commentId != null) {
+                mPostService.likeObserve(mVideoId, commentId, liked).subscribe(ignored -> { }, error -> {
+                    if (!mReleased && entry.liked == liked) {
+                        showLike(entry, !liked);
+                        WatchActionFeedback.ratingNotSaved(mActivity);
+                    }
+                });
+            }
+            return;
+        }
         String key = entry.item.getNestedCommentsKey();
         if (key != null && mService != null) {
             RxHelper.execute(mService.toggleLikeObserve(key));
         }
+    }
+
+    private void showLike(CommentsAdapter.Entry entry, boolean liked) {
+        entry.liked = liked;
+        entry.likeCount = countAfterLike(entry.likeCount, liked);
+        notifyEntry(entry, CommentsAdapter.PAYLOAD_LIKE);
     }
 
     /** One more or one fewer; null = none. A shortened count ("1.2K") stays as it is. */
@@ -1426,9 +1442,6 @@ public final class CommentsPanel implements CommentsAdapter.Listener, CommentsPa
 
     @Override
     public boolean isOwnComment(CommentsAdapter.Entry entry) {
-        if (mReadOnly) {
-            return false;
-        }
         if (!mSignedIn) {
             return mUiTest;
         }

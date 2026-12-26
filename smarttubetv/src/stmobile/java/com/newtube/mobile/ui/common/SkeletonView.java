@@ -129,7 +129,7 @@ public class SkeletonView extends FrameLayout {
             setVisibility(GONE);
             return;
         }
-        // Not animate(): a tab swipe moves this view with that.
+        // Not animate(): whoever moves this view may use that.
         mFade = ObjectAnimator.ofFloat(this, View.ALPHA, 0f);
         mFade.setDuration(REVEAL_MS);
         mFade.setInterpolator(Motion.STANDARD);

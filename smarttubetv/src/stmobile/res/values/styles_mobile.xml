@@ -454,12 +454,8 @@
         <item name="android:textSize">14sp</item>
     </style>
 
-    <!-- NEWTUBE(write-comments): the comment composer (CommentComposer). A floating window at the
-         bottom that the keyboard pushes up (adjustResize still moves floating windows; where the
-         platform draws them edge to edge anyway, the composer pads itself by the keyboard's
-         inset). It slides in and out with the keyboard's own animation. No dim: like YouTube's,
-         the comments stay readable above it (and on the emulator a dim came and went as the
-         keyboard moved the window). A tap outside still closes it. -->
+    <!-- NEWTUBE(write-comments): the comment composer (CommentComposer). No dim: like YouTube's,
+         the comments stay readable above it. A tap outside closes it. -->
     <style name="MobileCommentComposer" parent="Theme.NewTube">
         <!-- The whole screen, see-through, and still: the bar inside moves with the keyboard. -->
         <item name="android:windowIsFloating">false</item>

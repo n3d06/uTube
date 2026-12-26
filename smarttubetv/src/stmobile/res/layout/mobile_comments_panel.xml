@@ -234,7 +234,7 @@
 
         </FrameLayout>
 
-        <!-- NEWTUBE(write-comments): gone where comments can only be read. -->
+        <!-- NEWTUBE(write-comments) -->
         <LinearLayout
             android:id="@+id/comments_compose"
             android:layout_width="match_parent"
@@ -260,7 +260,6 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_comment_compose_field"
-                    android:stateListAnimator="@animator/press_dim"
                     android:duplicateParentState="true"
                     android:ellipsize="end"
                     android:gravity="center_vertical"
