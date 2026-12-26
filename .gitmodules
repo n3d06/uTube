@@ -1,6 +1,8 @@
 [submodule "SharedModules"]
 	path = SharedModules
-	url = https://github.com/aleixrodriala/SharedModules
+	url = https://github.com/n3d06/SharedModules
+	branch = utube
 [submodule "MediaServiceCore"]
 	path = MediaServiceCore
-	url = https://github.com/aleixrodriala/MediaServiceCore
+	url = https://github.com/n3d06/MediaServiceCore
+	branch = utube

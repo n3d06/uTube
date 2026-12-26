@@ -43,10 +43,13 @@ screen in `ui/settings/`: a new setting is a row there (design and per-row audit
 - Main: `origin` = github.com/n3d06/newtube, branch `main`. The original project
   is github.com/aleixrodriala/newtube; its fixes are merged on a branch of their
   own, tested, then brought into `main`.
-- Submodules `MediaServiceCore` and `SharedModules` still point at
-  `aleixrodriala/<name>`, which **this project cannot push to**. Do not commit in
-  them: a pointer to an unpushed commit breaks every other clone. Solve it in the
-  app, or fork the submodule first and change `.gitmodules`.
+- Submodules `MediaServiceCore` and `SharedModules` are this project's forks of `yuliskov/<name>`
+  (`github.com/n3d06/<name>`): the app uses branch `utube`; `master` stays equal to yuliskov's. Commit on
+  `utube` and push it **before** the main repo commits the pointer: a pointer to an unpushed commit breaks
+  every other clone.
+- YouTube fixes come from yuliskov's `master` picked one by one (`git cherry-pick -x` or a hand-port naming
+  the hash), never merged whole: `utube` carries phone-only work that conflicts in 30+ files. Last looked
+  through on 2026-12-27, up to `4e0f0f40` (core) and `4307bd0c` (shared).
 - The main repo never merges yuliskov/SmartTube (TV code is gone).
 - Several upstream build files are CRLF: keep each file's line endings.
 - The in-app updater reads this repository's releases (`update_urls.xml`). There
