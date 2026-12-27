@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The launch splash: the arch grows out of its left foot, over the top and down to the right one,
+  while the whole mark settles to its size. 500 ms in all (Theme.NewTube.Splash and
+  LaunchSplash.ANIMATION_MS hold the same number).
+-->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_mark">
+    <target
+        android:name="mark"
+        android:animation="@animator/splash_settle" />
+    <target
+        android:name="arch"
+        android:animation="@animator/splash_draw" />
+    <target
+        android:name="right_foot"
+        android:animation="@animator/splash_land" />
+</animated-vector>

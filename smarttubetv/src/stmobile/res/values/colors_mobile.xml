@@ -75,4 +75,7 @@
     <color name="mobile_player_on_video">#FFFFFF</color>
     <color name="mobile_player_pill">#26FFFFFF</color>
     <color name="mobile_player_cast_active">#4FC3F7</color>
+
+    <!-- The arch mark on the launch splash (splash_mark.xml), over the page colour. -->
+    <color name="mobile_color_splash_mark">#1E2A78</color>
 </resources>

@@ -19,10 +19,12 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.newtube.mobile.ui.common.Links;
+import com.newtube.mobile.ui.common.SkeletonView;
 
 import java.util.List;
 import java.util.regex.Matcher;
@@ -110,11 +112,12 @@ public final class DescriptionSheet {
                 : TextUtils.concat(first, "\n", second);
     }
 
-    /** Holds the place of the boxes (empty ones) until they are here; {@code onNone}: there are none. */
+    /** Holds the place of the boxes (grey blocks in them) until they are here; {@code onNone}: there are none. */
     private static void loadFacts(View content, String videoId, Runnable onNone) {
         ViewGroup row = content.findViewById(R.id.description_sheet_facts);
         for (int i = 0; i < DescriptionFacts.MAX; i++) {
             LayoutInflater.from(row.getContext()).inflate(R.layout.item_mobile_description_fact, row);
+            skeletonOf(row.getChildAt(i)).show();
         }
         row.setVisibility(View.VISIBLE);
         Disposable load = DescriptionFacts.load(videoId).subscribe(facts -> bindFacts(row, facts), error -> {
@@ -133,7 +136,12 @@ public final class DescriptionSheet {
         });
     }
 
-    private static void bindFacts(ViewGroup row, List<DescriptionFacts.Fact> facts) {
+    private static SkeletonView skeletonOf(View box) {
+        return box.findViewById(R.id.description_fact_skeleton);
+    }
+
+    @VisibleForTesting
+    static void bindFacts(ViewGroup row, List<DescriptionFacts.Fact> facts) {
         for (int i = 0; i < row.getChildCount(); i++) {
             View box = row.getChildAt(i);
             box.setVisibility(i < facts.size() ? View.VISIBLE : View.GONE);
@@ -142,6 +150,7 @@ public final class DescriptionSheet {
                 ((TextView) box.findViewById(R.id.description_fact_value)).setText(fact.value);
                 ((TextView) box.findViewById(R.id.description_fact_label)).setText(fact.label);
                 box.setContentDescription(!fact.spoken.isEmpty() ? fact.spoken : fact.value + " " + fact.label);
+                skeletonOf(box).reveal();
             }
         }
     }

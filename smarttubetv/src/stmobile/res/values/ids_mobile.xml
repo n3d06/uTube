@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NEWTUBE(splash): the launch splash over Home on Android 11 and older (LaunchSplash). -->
+    <item name="launch_splash" type="id" />
+</resources>

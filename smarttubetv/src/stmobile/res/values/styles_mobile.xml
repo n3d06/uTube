@@ -97,6 +97,17 @@
         <item name="snackbarButtonStyle">@style/Widget.NewTube.Snackbar.Action</item>
     </style>
 
+    <!-- NEWTUBE(splash): the launcher screen's theme, read by the system for its launch window.
+         Android 12+ plays the mark there, from the moment the icon is tapped; older versions
+         show the plain page colour and LaunchSplash plays the mark over Home. Keep the duration
+         equal to splash_animated.xml's length and LaunchSplash.ANIMATION_MS. -->
+    <style name="Theme.NewTube.Splash">
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">@color/mobile_color_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@drawable/splash_animated</item>
+        <item name="android:windowSplashScreenAnimationDuration" tools:targetApi="31">500</item>
+        <item name="android:windowSplashScreenBehavior" tools:targetApi="33">icon_preferred</item>
+    </style>
+
     <style name="Widget.NewTube.Snackbar.Action" parent="Widget.MaterialComponents.Button.TextButton.Snackbar">
         <item name="android:textColor">@color/mobile_color_background</item>
         <item name="android:fontFamily">sans-serif-medium</item>

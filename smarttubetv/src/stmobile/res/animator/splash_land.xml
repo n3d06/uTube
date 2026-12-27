@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The right foot, once the line has reached it (splash_draw ends at 400 ms). -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="60"
+    android:interpolator="@android:interpolator/decelerate_quad"
+    android:propertyName="scaleY"
+    android:startOffset="390"
+    android:valueFrom="0"
+    android:valueTo="1"
+    android:valueType="floatType" />

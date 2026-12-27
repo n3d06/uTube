@@ -103,6 +103,8 @@ release record.
   (Back minimizes, instant controls, shimmer skeletons, mini swipe-away).
 - **Update check:** quiet, whenever Home comes back to the front, at most once an
   hour (it ran only on a new launch task, at most every 12 h).
+- **Launch splash:** the arch mark draws itself in 500 ms (`splash_animated.xml`), in the system's
+  launch window on Android 12+, over Home on older versions (`LaunchSplash`). Home loads under it.
 
 Left: Search IME + docked mini spare space; the launch splash on Android 11 and
 older follows the system theme; a Shorts shelf's continuation is still fetched on

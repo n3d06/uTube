@@ -12,6 +12,7 @@ import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.liskovsoft.smartyoutubetv2.common.misc.NetPath;
 
@@ -87,6 +88,11 @@ public final class LaunchMilestones {
         sMainHandler.post(once);
     }
 
+    /** Whether a screen of this process has drawn yet. */
+    public static boolean isFirstFrameSeen() {
+        return sFirstFrameSeen.get();
+    }
+
     /** A feed repainted its last-known snapshot (disk or memory) - the first cards on screen. */
     public static void onFeedSnapshotPainted(int sectionId, int items) {
         if (items > 0 && sFeedSnapshotLogged.compareAndSet(false, true)) {
@@ -129,7 +135,8 @@ public final class LaunchMilestones {
     }
 
     /** Test hook: forget this process's milestones. */
-    static synchronized void resetForTest() {
+    @VisibleForTesting
+    public static synchronized void resetForTest() {
         sFirstFrameSeen.set(false);
         sAfterFirstFrame.clear();
         sFeedSnapshotLogged.set(false);

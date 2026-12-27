@@ -265,6 +265,7 @@ public class MobileBrowseActivity extends MobileActivity
         // mini card; ordinary navigation still uses BrowseWindowAnimation's quick fade.
 
         setContentView(R.layout.activity_mobile_browse);
+        LaunchSplash.attach(this); // NEWTUBE(splash)
 
         registerBackHandler(this::handleBack);
 

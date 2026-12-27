@@ -1,37 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One box of the description sheet: a number over its name. The number shrinks to fit. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- One box of the description sheet: a number over its name, or their grey blocks while they load.
+     The number shrinks to fit. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="0dp"
     android:layout_height="match_parent"
     android:layout_marginHorizontal="4dp"
     android:layout_weight="1"
-    android:background="@drawable/bg_description_box"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:paddingHorizontal="6dp"
-    android:paddingVertical="10dp">
+    android:background="@drawable/bg_description_box">
 
-    <TextView
-        android:id="@+id/description_fact_value"
-        android:layout_width="match_parent"
-        android:layout_height="28sp"
-        android:gravity="center"
-        android:maxLines="1"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="18sp"
-        app:autoSizeMaxTextSize="18sp"
-        app:autoSizeMinTextSize="8sp"
-        app:autoSizeStepGranularity="1sp"
-        app:autoSizeTextType="uniform" />
-
-    <TextView
-        android:id="@+id/description_fact_label"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:maxLines="2"
-        android:textColor="@color/mobile_color_on_surface_secondary"
-        android:textSize="13sp" />
+        android:layout_gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="10dp">
 
-</LinearLayout>
+        <TextView
+            android:id="@+id/description_fact_value"
+            android:layout_width="match_parent"
+            android:layout_height="28sp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="18sp"
+            app:autoSizeMaxTextSize="18sp"
+            app:autoSizeMinTextSize="8sp"
+            app:autoSizeStepGranularity="1sp"
+            app:autoSizeTextType="uniform" />
+
+        <TextView
+            android:id="@+id/description_fact_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:maxLines="2"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="13sp" />
+
+    </LinearLayout>
+
+    <com.newtube.mobile.ui.common.SkeletonView
+        android:id="@+id/description_fact_skeleton"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_description_box">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <View
+                android:layout_width="56dp"
+                android:layout_height="16dp"
+                android:background="@drawable/bg_skeleton_block" />
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="9dp"
+                android:background="@drawable/bg_skeleton_block" />
+
+        </LinearLayout>
+
+    </com.newtube.mobile.ui.common.SkeletonView>
+
+</FrameLayout>
